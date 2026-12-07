@@ -21,7 +21,8 @@ grant select on table public.reservation_notification_events to service_role;
 -- An event is recorded transactionally with the booking or staff status change.
 -- The compound primary key makes repeated status updates idempotent. Confirmation
 -- requires a real transition to confirmed and a recorded acknowledgement event.
--- Old rows lack a date and/or the explicit phone+automated-SMS consent: no event.
+-- Only dated rows with the current phone/SMS consent version generate events.
+-- Older, unknown or missing consent is never upgraded or backfilled.
 create or replace function public.record_reservation_notification_event()
 returns trigger
 language plpgsql
@@ -32,7 +33,7 @@ declare
   kind text;
 begin
   if new.visit_date is null or new.contact_consent_at is null
-     or new.contact_consent_version is distinct from 'reservation-phone-sms-v1' then
+     or new.contact_consent_version is distinct from 'reservation-phone-sms-v2' then
     return new;
   end if;
 

@@ -55,9 +55,10 @@ applied or deployed by this work**.
    missing and the admin event relationship will not be available. Verify the PostgREST
    schema cache has refreshed after applying the foreign key. Use approved synthetic test
    data in staging; do not send test SMS or alter production records without approval.
-4. Check the request form, reference, admin dashboard, manual status change, quota failures,
-   and cleanup workflow. The old form, if still open in a visitor's browser, is asked to
-   refresh rather than inventing a visit date. On service-worker upgrade, saved menu and
+4. Check the request form, reference, consent, admin manual-text link, status change, quota
+   failures, and cleanup workflow. Test only with synthetic data and don't send test texts
+   without approval. An old form left open is asked to refresh rather than inventing a
+   visit date or the current consent wording. On service-worker upgrade, saved menu and
    other pages are preserved while the outdated saved `/visit` form is discarded; the
    offline contact page remains available.
 
@@ -65,7 +66,10 @@ applied or deployed by this work**.
 cleanup. `0008` adds **disabled event records only**. The old deployed site can continue
 inserting weekday-only requests during a staged rollout; those rows have no recorded
 SMS consent and generate no event. Neither migration schedules cleanup, queues a message,
-selects a provider, or sends SMS. Never backfill consent or infer an old visit date.
+selects a provider, or sends SMS. Never backfill consent or infer an old visit date. The
+text shortcut is shown only for the current recorded consent and a suitable valid number;
+it opens the host's own messaging app without a prefilled message or delivery tracking.
+Legacy requests without recognised consent have no text shortcut; the host can call.
 
 The current shared admin password and per-instance login throttle are not a robust
 production access-control system. Replace the approved temporary password with a strong
@@ -109,7 +113,8 @@ Before a separately approved SMS launch:
   marketing claims alone are not delivery tests.
 - Choose the staff-alert destination, approved guest wording, and operational owner. An
   acknowledgement must say **not yet confirmed**; a confirmation may be triggered only
-  after a host approves availability. For now, neither guests nor staff receive SMS.
+  after a host approves availability. For now, the site sends no automatic SMS; the host
+  may contact the guest manually from their own phone.
 - Extend the transactional event foundation into a real private outbox and an independent
   worker. Never replay today's `not_configured` events. Decide a future cutover and expiry,
   re-check consent, visit date, and reservation status before sending, and handle changes,

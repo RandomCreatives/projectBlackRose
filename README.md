@@ -24,7 +24,7 @@ Next.js and rerun the build and tests.
 | `/` | guests | the lounge: hero, room, interactive digital menu book, the week, inside, reserve |
 | `/menu` | guests (QR / table) | standalone full-screen interactive flipbook digital menu |
 | `/admin/login` | the owners | password, 12-hour session |
-| `/admin/bookings` | the owners | table requests, status, call-back numbers |
+| `/admin/bookings` | the owners | table requests, manual text/call shortcuts, status |
 | `/admin/menu` | the owners | add / edit / hide / delete chapters, items, Shot/Bottle & Full/Half prices |
 
 The admin is a different room on purpose: daylight-legible, no glass, no animation, no
@@ -79,14 +79,23 @@ npx tsx scripts/import-menu.ts content/blackrose-menu.json --replace   # wipe an
 See `supabase/README.md` for the existing project, migration history, and the staged
 reservation rollout. Do not assume a checked-in migration has been applied.
 
-## Reservation requests and future SMS
+## Reservation requests and manual replies
 
-**This branch is preparation only. No SMS provider, sender, notification worker, or staff
-alert is configured.** Guests receive an on-screen reference, not an SMS. Hosts must check
-`/admin/bookings`, contact guests separately, and approve availability before marking a
-request confirmed. A status change does not notify anyone. No callback deadline or table
-hold is guaranteed. If a response is lost, the guest should call before retrying because
-form submission itself is not idempotent.
+**No SMS provider, sender, notification worker, or staff alert is configured.** The
+website gives guests an on-screen reference, but sends no SMS. Hosts must regularly check
+`/admin/bookings`, verify availability, and reply themselves; status changes do not notify
+anyone. No callback deadline or table hold is guaranteed. If a response is lost, the guest
+should call before retrying because form submission itself is not idempotent.
+
+For each request, the host checks availability and contacts the guest. Where phone/SMS
+consent is recorded and the number is suitable for the shortcut, **Text from your phone**
+opens the host's device messaging app addressed to the guest. The host writes and sends
+their own message. It has no prewritten body and does not send automatically; availability
+of an SMS app and text capability depends on the device and number. Known fixed-line and
+invalid numbers have no shortcut. Older records without recognised SMS consent also have
+no shortcut; call rather than assume permission to text. Once the booking is approved and
+the guest has been contacted, the host selects **Confirmed** and saves the status. The
+website cannot verify or track a manual text, its delivery, or whether a call took place.
 
 1. The guest chooses an actual date and approximate time in `Africa/Addis_Ababa`, a party
    size, a phone number and explicit contact consent. Local Ethiopian numbers default to
@@ -102,15 +111,16 @@ form submission itself is not idempotent.
    acknowledgement event; a transition to `confirmed` records a disabled confirmation
    event. Unique reservation/type keys prevent duplicate event records. Events contain no
    phone number or message, and are deleted with the reservation. `not_configured` means
-   **not sent**; no worker or retry/delivery capability is implemented. Legacy requests
-   are never assumed to have an exact date or automated-SMS consent.
+   **not sent by the website**; no worker or retry/delivery capability is implemented.
+   These events do not describe a host's separate manual text. Legacy requests are never
+   assumed to have an exact date or permission to text.
 4. The host can manually run **Purge eligible**. Dated requests are eligible starting 30
    calendar days after the visit in Addis Ababa; old weekday-only requests become eligible
    after 30 days from creation. Cleanup is not scheduled by these changes and may occur
    later than the eligibility date. Backups and future provider data have separate policies.
 
-Before activating SMS, agree on the provider, sender ID, staff-alert destination, message
-wording, consent/legal requirements, network coverage and costs. A separately approved
+Before activating automatic SMS, agree on the provider, sender ID, staff-alert destination,
+message wording, consent/legal requirements, network coverage and costs. A separately approved
 integration must create a real transactional outbox and independent worker with retry,
 monitoring, expiry, authenticated delivery callbacks, and provider-side idempotency or
 reconciliation for ambiguous timeouts. Never replay the current disabled events. See

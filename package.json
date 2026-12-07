@@ -10,7 +10,7 @@
     "test:hours": "tsx lib/hours.test.ts",
     "test:local": "tsx lib/local-store.test.ts",
     "test:branding": "tsx lib/pwa-icons.test.ts",
-    "test:reservations": "tsx lib/reservation-validation.test.ts && tsx lib/reservation-local.test.ts && node --conditions=react-server --import tsx lib/reservation-api.test.ts && tsx lib/reservation-migrations.test.ts && tsx lib/sw-reservation-cache.test.ts"
+    "test:reservations": "tsx lib/reservation-validation.test.ts && tsx lib/reservation-contact.test.ts && tsx lib/reservation-local.test.ts && node --conditions=react-server --import tsx lib/reservation-api.test.ts && tsx lib/reservation-migrations.test.ts && tsx lib/sw-reservation-cache.test.ts"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.18",

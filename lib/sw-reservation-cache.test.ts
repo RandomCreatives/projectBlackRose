@@ -36,7 +36,9 @@ async function run() {
   await older.put("/menu", new Response("older menu"));
   await older.put("/week", new Response("saved week"));
   await older.put("/visit?legacy=1", new Response("stale visit from older cache"));
-  const current = await caches.open("br-pages-v5");
+  const preview = await caches.open("br-pages-v5");
+  await preview.put("/visit?preview=1", new Response("previous consent form"));
+  const current = await caches.open("br-pages-v6");
   await current.put("/gallery", new Response("newer gallery"));
   current.failFor.add(url("/week"));
   const staticCache = await caches.open("br-static-v4");
@@ -61,13 +63,14 @@ async function run() {
   assert.ok(activation);
   await activation;
   assert.equal(claimed, true);
-  assert.ok(!stores.has("br-pages-v4"), "fully migrated caches should be removed");
+  assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5"), "fully migrated caches should be removed");
   assert.ok(stores.has("br-pages-v3") && stores.has("br-static-v3"), "failed migrations must preserve their only saved copies");
   assert.equal(await (await current.match("/menu"))?.text(), "saved menu");
   assert.equal(await current.match("/week"), undefined);
   assert.equal(await (await current.match("/gallery"))?.text(), "newer gallery");
   assert.equal(await current.match("/visit"), undefined);
   assert.equal(await current.match("/visit?from=home"), undefined);
+  assert.equal(await current.match("/visit?preview=1"), undefined);
   assert.equal(await (await staticCache.match("/img/room.jpg"))?.text(), "saved image");
 
   async function offlineFetch(path: string, mode = "navigate") {
@@ -84,6 +87,7 @@ async function run() {
   assert.equal(await offlineFetch("/_next/static/old.js", "cors"), "old saved chunk");
   assert.equal(await offlineFetch("/visit"), "offline contact and phone");
   assert.equal(await offlineFetch("/visit?legacy=1"), "offline contact and phone", "stale forms in retained caches are never served");
+  assert.equal(await offlineFetch("/visit?preview=1"), "offline contact and phone", "a previous consent form is never served");
   console.log("service-worker upgrade preserves saved pages/assets, including on quota failure, without serving stale reservation forms: OK");
 }
 

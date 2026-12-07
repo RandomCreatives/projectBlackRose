@@ -111,6 +111,10 @@ async function run() {
       values ('BR-UNKNW', 'Other Guest', '0911234567', '2 guests', 'Friday', 'Around 7:30pm', current_date + 2, now(), 'unknown')`);
     await db.exec("update public.reservations set status = 'confirmed' where reference = 'BR-UNKNW'");
     assert.deepEqual(await eventRows("BR-UNKNW"), []);
+    await db.exec(`insert into public.reservations (reference, name, phone, guests, night, "time", visit_date, contact_consent_at, contact_consent_version)
+      values ('BR-OLDCO', 'Earlier Consent', '0911234567', '2 guests', 'Friday', 'Around 7:30pm', current_date + 2, now(), 'reservation-phone-sms-v1')`);
+    await db.exec("update public.reservations set status = 'confirmed' where reference = 'BR-OLDCO'");
+    assert.deepEqual(await eventRows("BR-OLDCO"), [], "an older wording must not be promoted to the current consent version");
     await db.exec("delete from public.reservations where reference = 'BR-NEW01'");
     assert.deepEqual(await eventRows("BR-NEW01"), [], "events cascade when a reservation is deleted");
 

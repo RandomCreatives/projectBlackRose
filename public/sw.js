@@ -1,6 +1,6 @@
 /* Black Rose Lounge — Progressive Web App Service Worker */
 const STATIC_CACHE = "br-static-v4";
-const PAGES_CACHE = "br-pages-v5";
+const PAGES_CACHE = "br-pages-v6";
 
 const PRECACHE_URLS = [
   "/offline",
@@ -54,8 +54,8 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     const keep = new Set([STATIC_CACHE, PAGES_CACHE]);
     // Keep saved pages and their static assets, newest cache first. Do not
-    // carry forward /visit: the old form promised callback/deletion timelines
-    // and lacked a date and SMS consent. /offline still has contact details.
+    // carry forward /visit: earlier forms had outdated dates, privacy copy or
+    // contact consent. /offline still has contact details.
     for (const [prefix, current] of [["br-pages-", PAGES_CACHE], ["br-static-", STATIC_CACHE]]) {
       const target = await caches.open(current);
       const previous = keys.filter((key) => key.startsWith(prefix) && key !== current).sort().reverse();

@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import { guestOptions, timeOptions } from "@/content/site";
 import { isFutureOrToday, reservationDateLabel } from "./reservation-date";
+import { CONTACT_CONSENT_VERSION } from "./reservation-consent";
 
 export type ValidatedReservation = {
   name: string;
@@ -59,7 +60,11 @@ export function validateReservation(body: unknown, now: Date = new Date()): Rese
   if (!isFutureOrToday(visitDate, now)) fieldErrors.date = "Please choose a valid date that has not passed in Addis Ababa.";
   if (!timeOptions.includes(time as (typeof timeOptions)[number])) fieldErrors.time = "Please choose a time from the list.";
   if (notes.length > 200) fieldErrors.notes = "Please keep your note under 200 characters.";
-  if (fields.consent !== true) fieldErrors.consent = "Please agree to being contacted about this request.";
+  if (fields.consent !== true) {
+    fieldErrors.consent = "Please agree to being contacted about this request.";
+  } else if (fields.consentVersion !== CONTACT_CONSENT_VERSION) {
+    fieldErrors.consent = "This form has changed. Please refresh the page and review the contact permission.";
+  }
 
   const errors = Object.values(fieldErrors);
   if (errors.length || !phone) return { ok: false, errors, fieldErrors };

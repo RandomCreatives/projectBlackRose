@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { venue, guestOptions, timeOptions } from "@/content/site";
-import { CONTACT_CONSENT_TEXT } from "@/lib/reservation-consent";
+import { CONTACT_CONSENT_TEXT, CONTACT_CONSENT_VERSION } from "@/lib/reservation-consent";
 import { validateReservation, type ReservationField, type ReservationFieldErrors } from "@/lib/reservation-validation";
 
 type State = "idle" | "sending" | "sent" | "error";
@@ -48,6 +48,7 @@ export default function ReserveForm({ minDate }: { minDate: string }) {
       time: String(data.get("time") ?? ""),
       notes: String(data.get("notes") ?? "").trim(),
       consent: data.get("consent") === "on",
+      consentVersion: CONTACT_CONSENT_VERSION,
       website: String(data.get("website") ?? ""), // honeypot
     };
 
@@ -168,8 +169,8 @@ export default function ReserveForm({ minDate }: { minDate: string }) {
       </label>
       {fieldError("consent")}
       <p className="reservation-privacy">
-        SMS is not currently sent. Your request is eligible for deletion 30 calendar days after your visit; the host
-        runs cleanup. Please call or email us with privacy questions.
+        The host may reply by phone or text; this website does not send automatic SMS. Your request is eligible for
+        deletion 30 calendar days after your visit; the host runs cleanup. Please call or email us with privacy questions.
       </p>
 
       <button className="btn solid" type="submit" id="submit" style={{ width: "100%" }} disabled={state === "sending"}>

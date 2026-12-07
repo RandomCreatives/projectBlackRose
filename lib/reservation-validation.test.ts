@@ -33,6 +33,7 @@ async function run() {
   const base = {
     name: "  Selam Tesfaye  ", phone: "0911234567", guests: guestOptions[1],
     date: "2026-04-04", time: timeOptions[1], notes: " Corner ", consent: true,
+    consentVersion: CONTACT_CONSENT_VERSION,
   };
   const valid = validateReservation(base, afterMidnight);
   assert.equal(valid.ok, true);
@@ -57,14 +58,21 @@ async function run() {
   expectField("notes", { notes: "x".repeat(201) });
   expectField("consent", { consent: false });
   expectField("consent", { consent: "true" });
+  expectField("consent", { consentVersion: undefined });
+  expectField("consent", { consentVersion: "reservation-phone-sms-v1" });
+  expectField("consent", { consentVersion: "unrecognised" });
+  const staleConsent = validateReservation({ ...base, consentVersion: "reservation-phone-sms-v1" }, afterMidnight);
+  assert.equal(staleConsent.ok, false);
+  if (!staleConsent.ok) assert.match(staleConsent.fieldErrors.consent ?? "", /refresh.*contact permission/i);
   assert.equal(validateReservation(null, afterMidnight).ok, false);
   assert.equal(validateReservation([], afterMidnight).ok, false);
   const oldForm = validateReservation({ name: "Guest", night: "Friday" }, afterMidnight);
   assert.equal(oldForm.ok, false);
   if (!oldForm.ok) assert.match(oldForm.errors[0], /refresh.*exact date/i);
+  assert.match(CONTACT_CONSENT_TEXT, /phone or SMS/);
   assert.match(CONTACT_CONSENT_TEXT, /automated SMS/);
   assert.match(CONTACT_CONSENT_TEXT, /No marketing/);
-  assert.equal(CONTACT_CONSENT_VERSION, "reservation-phone-sms-v1");
+  assert.equal(CONTACT_CONSENT_VERSION, "reservation-phone-sms-v2");
 
   const request = (body: BodyInit | null, headers: Record<string, string> = { "Content-Type": "application/json" }) =>
     new Request("https://example.test/api/reservations", { method: "POST", headers, body });

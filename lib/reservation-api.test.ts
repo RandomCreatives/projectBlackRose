@@ -8,7 +8,7 @@ import { CONTACT_CONSENT_VERSION } from "./reservation-consent";
 
 const payload = (phone = "0911234567") => ({
   name: "Sample Guest", phone, guests: "2 guests", date: venueDateISO(), time: "Around 7:30pm",
-  notes: "Sample note", consent: true, website: "",
+  notes: "Sample note", consent: true, consentVersion: CONTACT_CONSENT_VERSION, website: "",
 });
 const request = (body: unknown, ip = "203.0.113.1") => new Request("http://example.test/api/reservations", {
   method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-for": ip }, body: JSON.stringify(body),
@@ -117,6 +117,11 @@ async function run() {
     assert.equal(invalid.status, 422);
     const invalidBody = await invalid.json();
     assert.ok(invalidBody.fieldErrors.consent && invalidBody.fieldErrors.guests);
+    for (const version of [undefined, "reservation-phone-sms-v1", "unknown"]) {
+      const staleConsent = await POST(request({ ...payload(), consentVersion: version }));
+      assert.equal(staleConsent.status, 422);
+      assert.match((await staleConsent.json()).fieldErrors.consent, /refresh.*contact permission/i);
+    }
     const oldClient = await POST(request({ name: "Sample Guest", night: "Friday" }));
     assert.equal(oldClient.status, 422);
     assert.match((await oldClient.json()).errors[0], /refresh/i);
