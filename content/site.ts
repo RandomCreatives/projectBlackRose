@@ -204,15 +204,6 @@ export const nav = [
   { href: "/visit", label: "Find Us" },
 ] as const;
 
-/** Guests / nights / times offered by the reservation form. Keep in sync with lib/hours.ts. */
+/** Guest counts and request times offered by the reservation form. */
 export const guestOptions = ["1 guest", "2 guests", "3 guests", "4 guests", "5 guests", "6 guests", "8 — the salon"] as const;
-export const nightOptions = [
-  { value: "tue", label: "Tuesday — vinyl", dow: 2 },
-  { value: "wed", label: "Wednesday", dow: 3 },
-  { value: "thu", label: "Thursday — the salon", dow: 4 },
-  { value: "fri", label: "Friday", dow: 5 },
-  { value: "sat", label: "Saturday", dow: 6 },
-  { value: "sun", label: "Sunday", dow: 0 },
-  { value: "mon", label: "Monday", dow: 1 },
-] as const;
 export const timeOptions = ["Around 6:00pm", "Around 7:30pm", "Around 9:00pm", "After 11:00pm"] as const;

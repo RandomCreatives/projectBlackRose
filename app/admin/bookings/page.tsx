@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { listReservations, type Reservation } from "@/lib/store";
 import { storageMode } from "@/lib/supabase";
+import { isCalendarDate, reservationDateLabel } from "@/lib/reservation-date";
+import { hasSmsContactConsent } from "@/lib/reservation-events";
 import {
   setReservationStatus,
   setReservationNotes,
@@ -54,11 +56,14 @@ export default async function BookingsPage({
 
   let rows: Reservation[] = [];
   let failure: string | null = null;
-  if (storageMode !== "none") {
+  if (storageMode === "none") {
+    failure = "The database is not configured; requests cannot be displayed.";
+  } else {
     try {
       rows = await listReservations(300);
-    } catch (err) {
-      failure = err instanceof Error ? err.message : "Could not read the bookings.";
+    } catch {
+      console.error("reservation.list_failed");
+      failure = "Could not load requests. Check the database connection and applied migrations.";
     }
   }
 
@@ -75,142 +80,168 @@ export default async function BookingsPage({
         <div>
           <h1>Bookings</h1>
           <p className="admin-muted">
-            Table requests from the site, newest first. Change a status as the night goes on — the guest is
-            called back by phone, so the number is always one tap away.
+            Table requests from the site, newest first. Contact the guest and check availability before marking a
+            request confirmed.
           </p>
         </div>
         <form action={purgeOld}>
           <ConfirmButton
             className="admin-btn sm"
-            title="Deletes bookings older than 45 days"
-            message="Delete all bookings older than 45 days?"
+            disabled={Boolean(failure)}
+            title="Deletes eligible requests according to the retention policy"
+            message="Delete eligible bookings now? Dated bookings become eligible 30 calendar days after the visit; older weekday-only requests become eligible 30 days after submission. This cannot be undone."
           >
-            Purge old
+            Purge eligible
           </ConfirmButton>
         </form>
       </div>
 
-      <div className="admin-stat">
-        <div>
-          <b>{counts.open}</b> waiting
-        </div>
-        <div>
-          <b>{counts.confirmed}</b> confirmed
-        </div>
-        <div>
-          <b>{counts.seated}</b> seated
-        </div>
-        <div>
-          <b>{rows.length}</b> in the last 300
-        </div>
+      <div className="booking-notices">
+        <p>
+          <strong>SMS is not configured.</strong> Saving a status does not notify the guest; contact them separately.
+          Older requests may have no exact date or recorded SMS consent.
+        </p>
+        <p>
+          <strong>Manual cleanup.</strong> Use “Purge eligible” to remove dated requests starting 30 calendar days
+          after the visit, and older weekday-only requests starting 30 days after submission.
+        </p>
       </div>
 
       {failure ? (
-        <div className="admin-card" style={{ marginBottom: 18 }}>
-          <p className="admin-error">Could not reach the store: {failure}</p>
+        <div className="admin-card" role="alert" style={{ marginBottom: 18 }}>
+          <p className="admin-error">{failure}</p>
         </div>
-      ) : null}
+      ) : (
+        <>
+          <div className="admin-stat">
+            <div>
+              <b>{counts.open}</b> waiting
+            </div>
+            <div>
+              <b>{counts.confirmed}</b> confirmed
+            </div>
+            <div>
+              <b>{counts.seated}</b> seated
+            </div>
+            <div>
+              <b>{rows.length}</b> in the last 300
+            </div>
+          </div>
 
-      <div className="admin-filters">
-        {FILTERS.map((x) => (
-          <Link
-            key={x.key}
-            href={`/admin/bookings?f=${x.key}`}
-            aria-current={x.key === active.key ? "page" : undefined}
-          >
-            {x.label}
-          </Link>
-        ))}
-      </div>
+          <div className="admin-filters">
+            {FILTERS.map((x) => (
+              <Link
+                key={x.key}
+                href={`/admin/bookings?f=${x.key}`}
+                aria-current={x.key === active.key ? "page" : undefined}
+              >
+                {x.label}
+              </Link>
+            ))}
+          </div>
 
-      <div className="admin-card" style={{ padding: 0 }}>
-        {shown.length === 0 ? (
-          <p className="admin-empty">
-            {active.key === "open" ? (
-              <>
-                {rows.length > 0 ? (
+          <div className="admin-card" style={{ padding: 0 }}>
+            {shown.length === 0 ? (
+              <p className="admin-empty">
+                {active.key === "open" ? (
                   <>
-                    Every request has been answered.{" "}
-                    <Link href="/admin/bookings?f=all">See all {rows.length} ↗</Link>
+                    {rows.length > 0 ? (
+                      <>
+                        Every request has been answered.{" "}
+                        <Link href="/admin/bookings?f=all">See all {rows.length} ↗</Link>
+                      </>
+                    ) : (
+                      <>
+                        No table requests yet. Submit one on the{" "}
+                        <Link href="/visit">
+                          public reservation form →
+                        </Link>{" "}
+                        and it will appear here.
+                      </>
+                    )}
                   </>
                 ) : (
-                  <>
-                    No table requests yet. Submit one on the{" "}
-                    <Link href="/visit">
-                      public reservation form →
-                    </Link>{" "}
-                    and it will appear here.
-                  </>
+                  "Nothing in this view."
                 )}
-              </>
+              </p>
             ) : (
-              "Nothing in this view."
-            )}
-          </p>
-        ) : (
-          shown.map((r) => (
-            <div className="booking" key={r.reference}>
-              <div>
-                <div className="ref">{r.reference}</div>
-                <div style={{ marginTop: 6 }}>
-                  <span className={`chip ${r.status}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
+              shown.map((r) => (
+                <div className="booking" key={r.reference}>
+                  <div>
+                    <div className="ref">{r.reference}</div>
+                    <div style={{ marginTop: 6 }}>
+                      <span className={`chip ${r.status}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="who">{r.name}</p>
+                    <p className="when">
+                      {r.visit_date
+                        ? isCalendarDate(r.visit_date) ? reservationDateLabel(r.visit_date) : "Invalid date — review"
+                        : `${r.night || "Unknown weekday"} (exact date not recorded)`} · {r.time} · {r.guests}
+                    </p>
+                    <p className="contact">
+                      <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>{r.phone}</a>
+                      <span style={{ color: "var(--a-mute)" }}> · asked {when(r.created_at)}</span>
+                    </p>
+                    <p className="when">
+                      {hasSmsContactConsent(r) ? "Phone / automated SMS consent recorded" : "No recognised SMS consent recorded"}
+                    </p>
+                    <p className="when">
+                      {r.reservation_notification_events?.length
+                        ? <>SMS events: {r.reservation_notification_events.map((event) =>
+                            event.event_type === "request_acknowledgement" ? "acknowledgement not sent" : "confirmation not sent",
+                          ).join(" · ")}</>
+                        : "No SMS event recorded"}
+                    </p>
+                    {r.notes ? <p className="notes">“{r.notes}”</p> : null}
+                    <details className="editor" style={{ marginTop: 8 }}>
+                      <summary>{r.notes ? "Edit note" : "Add note"}</summary>
+                      <form action={setReservationNotes} className="admin-form" style={{ marginTop: 8 }}>
+                        <input type="hidden" name="reference" value={r.reference} />
+                        <label className="admin-field">
+                          <span>Notes</span>
+                          <textarea name="notes" defaultValue={r.notes} maxLength={400} placeholder="Table preference, callback note..." />
+                        </label>
+                        <button className="admin-btn sm solid" type="submit" style={{ justifySelf: "start" }}>
+                          Save note
+                        </button>
+                      </form>
+                    </details>
+                  </div>
+
+                  <div className="controls">
+                    <form action={setReservationStatus}>
+                      <input type="hidden" name="reference" value={r.reference} />
+                      <select name="status" defaultValue={r.status} aria-label={`Status for ${r.name}`}>
+                        {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
+                      </select>
+                      <button className="admin-btn sm" type="submit" style={{ width: "100%", marginTop: 6 }}>
+                        Save status
+                      </button>
+                    </form>
+                    <form action={deleteReservation}>
+                      <input type="hidden" name="reference" value={r.reference} />
+                      <ConfirmButton
+                        className="admin-btn sm danger"
+                        style={{ width: "100%" }}
+                        message={`Delete booking ${r.reference} for ${r.name}?`}
+                      >
+                        Delete
+                      </ConfirmButton>
+                    </form>
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <p className="who">{r.name}</p>
-                <p className="when">
-                  {r.night} · {r.time} · {r.guests}
-                </p>
-                <p className="contact">
-                  <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>{r.phone}</a>
-                  <span style={{ color: "var(--a-mute)" }}> · asked {when(r.created_at)}</span>
-                </p>
-                {r.notes ? <p className="notes">“{r.notes}”</p> : null}
-                <details className="editor" style={{ marginTop: 8 }}>
-                  <summary>{r.notes ? "Edit note" : "Add note"}</summary>
-                  <form action={setReservationNotes} className="admin-form" style={{ marginTop: 8 }}>
-                    <input type="hidden" name="reference" value={r.reference} />
-                    <label className="admin-field">
-                      <span>Notes</span>
-                      <textarea name="notes" defaultValue={r.notes} maxLength={400} placeholder="Table preference, callback note..." />
-                    </label>
-                    <button className="admin-btn sm solid" type="submit" style={{ justifySelf: "start" }}>
-                      Save note
-                    </button>
-                  </form>
-                </details>
-              </div>
-
-              <div className="controls">
-                <form action={setReservationStatus}>
-                  <input type="hidden" name="reference" value={r.reference} />
-                  <select name="status" defaultValue={r.status} aria-label={`Status for ${r.name}`}>
-                    {Object.entries(STATUS_LABEL).map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                  <button className="admin-btn sm" type="submit" style={{ width: "100%", marginTop: 6 }}>
-                    Save status
-                  </button>
-                </form>
-                <form action={deleteReservation}>
-                  <input type="hidden" name="reference" value={r.reference} />
-                  <ConfirmButton
-                    className="admin-btn sm danger"
-                    style={{ width: "100%" }}
-                    message={`Delete booking ${r.reference} for ${r.name}?`}
-                  >
-                    Delete
-                  </ConfirmButton>
-                </form>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+              ))
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

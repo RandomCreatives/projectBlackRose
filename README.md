@@ -10,8 +10,12 @@ cp .env.example .env.local
 npm install
 npm run dev        # http://localhost:3000 (persists menu + bookings in .data/ without Supabase)
 npm run build && npm start
-npm test           # hours, local-store CRUD, and PWA branding checks
+npm test           # hours, stores, branding, reservation API + SQL migration checks
 ```
+
+The `next` → `postcss` npm override selects a patched PostCSS 8.x while this version of
+Next.js specifies an older vulnerable release. Re-evaluate the override when upgrading
+Next.js and rerun the build and tests.
 
 ## Two front doors
 
@@ -63,7 +67,7 @@ Hiding an item (`is_available = false`) takes it off the site without deleting i
 the button for a serve you have run out of. Prices are stored in **minor units**
 (`price_cents`) and formatted at render, so no float maths ever touches money.
 
-A unique index on `(category_id, lower(name))` makes a double-clicked "Add" impossible.
+A unique index on `(category_id, lower(name), lower(group_name))` makes a duplicate within a chapter and group impossible.
 Re-importing the same JSON updates prices rather than duplicating the menu.
 
 ```bash
@@ -72,20 +76,45 @@ npx tsx scripts/import-menu.ts content/blackrose-menu.json             # add / u
 npx tsx scripts/import-menu.ts content/blackrose-menu.json --replace   # wipe and reload
 ```
 
-When connecting Supabase later, apply both migrations in `supabase/migrations/`
-(`0001_reservations.sql` and `0002_digital_menu_columns.sql`), then run the importer above.
+See `supabase/README.md` for the existing project, migration history, and the staged
+reservation rollout. Do not assume a checked-in migration has been applied.
 
-## Booking flow
+## Reservation requests and future SMS
 
-1. Guest submits name, phone, party, night, time, notes, consent.
-2. `/api/reservations` re-validates server-side, silently drops honeypot hits, throttles to
-   6 per IP per 10 minutes, writes the row, returns a phone-readable reference.
-3. `/admin/bookings` shows them newest-first. The default view is only what still needs an
-   answer; status moves requested → confirmed → seated (or cancelled / no-show).
-4. Failure never dead-ends a guest: the error hands over the phone number.
+**This branch is preparation only. No SMS provider, sender, notification worker, or staff
+alert is configured.** Guests receive an on-screen reference, not an SMS. Hosts must check
+`/admin/bookings`, contact guests separately, and approve availability before marking a
+request confirmed. A status change does not notify anyone. No callback deadline or table
+hold is guaranteed. If a response is lost, the guest should call before retrying because
+form submission itself is not idempotent.
 
-Personal data: the form promises deletion 30 days after the night; `purge_old_reservations()`
-(45 days, callable from the *Purge old* button) keeps that promise true.
+1. The guest chooses an actual date and approximate time in `Africa/Addis_Ababa`, a party
+   size, a phone number and explicit contact consent. Local Ethiopian numbers default to
+   Ethiopia; valid international numbers are stored in E.164. A valid number can be a fixed
+   line, and validity does not verify ownership or SMS capability.
+2. `/api/reservations` applies the same validation on the server, accepts at most 4 KB of
+   JSON, silently drops honeypot hits, and limits valid attempts to six per phone and (when
+   a trusted proxy supplies it) IP in each fixed ten-minute bucket. Across bucket boundaries
+   more than six can occur in a rolling ten-minute span. Production uses HMAC-hashed keys
+   and the shared Supabase quota; local development uses a per-process fallback. This is
+   not DDoS protection. Failed quota/storage checks fail closed.
+3. The persisted status is `requested`. New consented, dated records receive a disabled
+   acknowledgement event; a transition to `confirmed` records a disabled confirmation
+   event. Unique reservation/type keys prevent duplicate event records. Events contain no
+   phone number or message, and are deleted with the reservation. `not_configured` means
+   **not sent**; no worker or retry/delivery capability is implemented. Legacy requests
+   are never assumed to have an exact date or automated-SMS consent.
+4. The host can manually run **Purge eligible**. Dated requests are eligible starting 30
+   calendar days after the visit in Addis Ababa; old weekday-only requests become eligible
+   after 30 days from creation. Cleanup is not scheduled by these changes and may occur
+   later than the eligibility date. Backups and future provider data have separate policies.
+
+Before activating SMS, agree on the provider, sender ID, staff-alert destination, message
+wording, consent/legal requirements, network coverage and costs. A separately approved
+integration must create a real transactional outbox and independent worker with retry,
+monitoring, expiry, authenticated delivery callbacks, and provider-side idempotency or
+reconciliation for ambiguous timeouts. Never replay the current disabled events. See
+`supabase/README.md` for the applied security fix, deployment order and detailed checklist.
 
 ## Environment
 
@@ -94,8 +123,10 @@ Personal data: the form promises deletion 30 days after the night; `purge_old_re
 | `NEXT_PUBLIC_SITE_URL` | Vercel | canonical URL, OG, JSON-LD, sitemap |
 | `SUPABASE_URL` | Vercel | **server only** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Vercel | **server only**, never `NEXT_PUBLIC_` |
-| `ADMIN_PASSWORD` | Vercel | the owners' shared password — change before launch |
-| `ADMIN_SESSION_SECRET` | Vercel | ≥16 chars, random; rotating it signs everyone out |
+| `ADMIN_PASSWORD` | Vercel | shared password — replace the approved temporary password before accepting real guest data |
+| `ADMIN_SESSION_SECRET` | Vercel | 32+ random characters recommended; rotating it signs everyone out |
+| `RESERVATION_RATE_LIMIT_SECRET` | Vercel | optional separate 32+ random character HMAC secret; falls back to `ADMIN_SESSION_SECRET` |
+| `RESERVATION_TRUST_PROXY` | non-Vercel only | set to `1` only when a trusted proxy strips and replaces client-supplied forwarding headers |
 
 In local development without Supabase credentials, both the menu and bookings run against
 atomic JSON files in `.data/` (auto-seeded with starter serves on first load). In
@@ -119,6 +150,4 @@ disallowed.
 - The **weekly programme** (Tue vinyl / Thu salon / Fri–Sat after eleven) is a proposal from
   review language, not a published schedule. Flagged on the page.
 - **WhatsApp** and **Instagram** — no confirmed number or handle, so neither appears.
-- Room photography is to be replaced with the owners' own shoot; the mural artwork is the
-  venue's own and is used as designed.
 - `geo` coordinates are omitted from JSON-LD: the plus code is public, the lat/lng is unverified.
