@@ -252,6 +252,8 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .hero h1{font-size:clamp(34px,6.4vw,84px);line-height:1.02;letter-spacing:-.03em;max-width:19ch;
   text-shadow:0 24px 70px rgba(0,0,0,.6)}
 .hero h1 em{font-style:italic;color:var(--gold);display:inline-block}
+.hero .hero-intro{max-width:46ch;margin:22px 0 0;font-size:clamp(15px,1.35vw,17px);
+  line-height:1.65;color:#E4D8CA;text-shadow:0 2px 18px rgba(0,0,0,.8)}
 .hero .kicker{font-size:clamp(10px,1.1vw,12px);letter-spacing:.24em;text-transform:uppercase;
   color:var(--ash);margin:0 0 26px;font-weight:300;max-width:none;white-space:nowrap}
 @media(max-width:560px){.hero .kicker{white-space:normal}}
@@ -313,8 +315,8 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .frame.mural img{object-position:50% 12%}
 
 /* stats */
-.mini{display:flex;gap:clamp(12px,2.2vw,28px);flex-wrap:nowrap;margin-top:28px}
-.mini div{border-left:1px solid rgba(255,246,236,.16);padding-left:clamp(10px,1.2vw,16px);flex:0 0 auto}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,2.2vw,28px);margin-top:28px}
+.mini > div{border-left:1px solid rgba(255,246,236,.16);padding-left:clamp(10px,1.2vw,16px);min-width:0}
 .mini .n{font-family:var(--serif);font-size:clamp(24px,3vw,32px);line-height:1;color:var(--cream)}
 .mini .l{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:7px}
 
@@ -623,6 +625,7 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
   footer.site .cols a{padding:8px 0}
   .mini{gap:18px}
   .gal .frame{min-height:180px;aspect-ratio:4/3}
+  .gal-preview .frame{min-height:0}
   .brand span{letter-spacing:.26em}
   .sec{padding:64px 0}
   .card,.panel,.tonight .inner,.frame .cap{backdrop-filter:blur(13px) saturate(150%);
@@ -675,7 +678,7 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
 }
 @media(max-width:380px){
   .tonight .inner{grid-template-columns:1fr}
-  .mini{flex-wrap:wrap;gap:14px 20px}
+  .mini{gap:14px 12px}
   .hero h1{font-size:29px}
   .glass-dock{padding:0 8px}
   .glass-dock-lbl{font-size:9px;letter-spacing:.02em}

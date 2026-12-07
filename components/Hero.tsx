@@ -26,26 +26,19 @@ export default function Hero({ initial, initialRoom }: { initial: Status; initia
       <div className="hero-veil" aria-hidden="true" />
 
       <div className="wrap">
-        <p className="kicker rv">Djibouti Street · Addis Ababa · since {venue.since}</p>
+        <p className="kicker rv">Djibouti Street · Addis Ababa · Open daily</p>
         <h1>
           <span className="line">
-            <span>Candlelight, a</span>
-          </span>
+            <span>Old connections.</span>
+          </span>{" "}
           <span className="line">
-            <span>properly made</span>
-          </span>
-          <span className="line">
-            <span>cocktail, and a</span>
-          </span>
-          <span className="line">
-            <span>conversation you</span>
-          </span>
-          <span className="line">
-            <span>
-              can <em>actually</em> hear.
-            </span>
+            <span>New <em>memories.</em></span>
           </span>
         </h1>
+        <p className="hero-intro rv" style={{ transitionDelay: ".32s" }}>
+          For {venue.heritage}, Black Rose has welcomed friends old and new for good food, crafted cocktails and
+          music from around the world.
+        </p>
 
         <div className="cta rv" style={{ transitionDelay: ".5s" }}>
           <Link className="btn solid" href="/visit">

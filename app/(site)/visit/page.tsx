@@ -55,6 +55,10 @@ export default function VisitPage() {
                     {venue.address.line2}, {venue.address.city}
                     <br />
                     <span style={{ color: "var(--mute)", fontSize: 12.5 }}>
+                      {venue.address.proximity}
+                    </span>
+                    <br />
+                    <span style={{ color: "var(--mute)", fontSize: 12.5 }}>
                       {venue.address.landmark} · parking in the plaza
                     </span>
                     <br />

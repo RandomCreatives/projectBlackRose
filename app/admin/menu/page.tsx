@@ -34,7 +34,7 @@ const IMAGE_PRESETS = [
   { value: "/img/menu/chapter-beer.jpg", label: "Plate — Beer & Soft Drinks" },
   { value: "/img/menu/chapter-happyhour.jpg", label: "Plate — Friday Happy Hour" },
   { value: "/img/menu/cover-pour.jpg", label: "Cover — Cocktail Pour" },
-  { value: "/img/menu/cover-table.jpg", label: "Cover — Candlelit Table" },
+  { value: "/img/menu/cover-table.jpg", label: "Cover — Lounge Table" },
   { value: "/img/room.jpg", label: "Venue — Lounge room" },
   { value: "/img/figure.jpg", label: "Mural — Figure" },
 ];

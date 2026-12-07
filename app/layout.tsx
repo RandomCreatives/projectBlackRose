@@ -38,8 +38,7 @@ export const metadata: Metadata = {
     locale: "en_ET",
     url: "/",
     title: "Black Rose Lounge — Addis Ababa",
-    description:
-      "Candlelight, a properly made cocktail, and a conversation you can actually hear. Djibouti Street, 2nd floor, open from 5pm.",
+    description: venue.positioning,
     images: [
       {
         url: "/img/og-preview.jpg",
