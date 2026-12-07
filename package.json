@@ -6,12 +6,14 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "npm run test:hours && npm run test:local && npm run test:branding",
+    "test": "npm run test:hours && npm run test:local && npm run test:branding && npm run test:reservations",
     "test:hours": "tsx lib/hours.test.ts",
     "test:local": "tsx lib/local-store.test.ts",
-    "test:branding": "tsx lib/pwa-icons.test.ts"
+    "test:branding": "tsx lib/pwa-icons.test.ts",
+    "test:reservations": "tsx lib/reservation-validation.test.ts && tsx lib/reservation-contact.test.ts && tsx lib/reservation-local.test.ts && node --conditions=react-server --import tsx lib/reservation-api.test.ts && tsx lib/reservation-migrations.test.ts && tsx lib/sw-reservation-cache.test.ts"
   },
   "dependencies": {
+    "libphonenumber-js": "^1.13.18",
     "next": "^15.5.29",
     "page-flip": "^2.0.7",
     "react": "^19.2.9",
@@ -19,10 +21,16 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "@types/node": "^22.10.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15",
     "typescript": "5.7.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }

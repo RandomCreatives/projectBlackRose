@@ -480,9 +480,13 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(217,185,120,.6);background:rgba(255,246,236,.09);
   box-shadow:0 0 0 4px rgba(228,144,72,.1)}
 .field input:focus + label,.field input:not(:placeholder-shown) + label,
-.field select.filled + label,.field textarea:focus + label,.field textarea:not(:placeholder-shown) + label{top:8px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ochre)}
+.field select.filled + label,.field textarea:focus + label,.field textarea:not(:placeholder-shown) + label,
+.field input[type=date] + label{top:8px;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--ochre)}
+.field input[type=date]{color-scheme:dark;min-width:0}
 .field.err input,.field.err select{border-color:#C4705B}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.reservation-hint{font-size:11px;line-height:1.4;color:var(--ash);margin:-9px 0 16px;max-width:none}
+.reservation-privacy{font-size:11.5px;line-height:1.5;color:var(--ash);margin:-4px 0 16px;max-width:none}
 .fine{font-size:11.5px;color:var(--mute);margin-top:8px}
 .fine a{border-bottom:1px solid rgba(160,147,134,.4)}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:11.5px;color:var(--mute);
@@ -490,7 +494,10 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .consent input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--ochre)}
 .errors{margin:0 0 14px;padding:12px 14px;border-radius:12px;font-size:12px;
   background:rgba(196,112,91,.14);border:1px solid rgba(196,112,91,.45);color:#F0C6B8}
+.errors ul{margin:6px 0 0;padding-left:20px}
 .errors li{margin:2px 0}
+.errors a{text-decoration:underline;text-underline-offset:2px}
+.field input[aria-invalid=true],.field select[aria-invalid=true]{border-color:#C4705B}
 .sent{display:none;align-items:center;gap:12px;margin-top:14px;padding:16px 18px;border-radius:14px;
   background:rgba(228,144,72,.12);border:1px solid rgba(217,185,120,.55);font-size:13px;color:var(--cream)}
 .sent.on{display:flex;animation:pop .55s var(--ease)}

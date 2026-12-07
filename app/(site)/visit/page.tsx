@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ReserveForm from "@/components/ReserveForm";
-import { venue, nightOptions } from "@/content/site";
+import { venue } from "@/content/site";
 import { venueClock, weekRows } from "@/lib/hours";
+import { venueDateISO } from "@/lib/reservation-date";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,7 @@ export default function VisitPage() {
   const now = new Date();
   const rows = weekRows();
   const todayDow = venueClock(now).dow;
-  const defaultNight =
-    nightOptions.find((n) => n.dow === todayDow)?.label ?? nightOptions[0].label;
+  const minDate = venueDateISO(now);
 
   return (
     <>
@@ -35,15 +35,15 @@ export default function VisitPage() {
               <div>
                 <p className="eyebrow">Find us &amp; reserve</p>
                 <h1 className="panel-title">
-                  Hold a table
+                  Request a table
                   <br />
                   for the <em>evening</em>.
                 </h1>
                 <p style={{ marginBottom: 22 }}>
-                  Tell us the night and the number. We hold the table until nine, and we call back within the hour we
-                  are open.
+                  Tell us your date, time and number of guests. A request is not a confirmed booking; the host must
+                  first check availability. Please call if you need an update.
                 </p>
-                <ReserveForm defaultNight={defaultNight} />
+                <ReserveForm minDate={minDate} />
               </div>
 
               <div className="info">

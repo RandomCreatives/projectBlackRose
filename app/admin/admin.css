@@ -235,6 +235,15 @@
 .admin-login h1 { margin-bottom: 8px; }
 
 /* ---- bookings ---- */
+.admin .booking-notices {
+  margin: 18px 0;
+  padding: 12px 14px;
+  background: #fdf8ef;
+  border: 1px solid var(--a-line);
+  border-radius: 10px;
+}
+.admin .booking-notices p { color: var(--a-mute); font-size: 13px; line-height: 1.5; }
+.admin .booking-notices p + p { margin-top: 8px; }
 .admin-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 20px; }
 .admin-filters a {
   text-decoration: none;

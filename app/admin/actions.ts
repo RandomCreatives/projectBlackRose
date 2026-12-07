@@ -84,7 +84,7 @@ export async function deleteReservation(fd: FormData) {
 
 export async function purgeOld() {
   await requireAdmin();
-  await purgeOldReservations(45);
+  await purgeOldReservations(30);
   revalidatePath("/admin/bookings");
 }
 
