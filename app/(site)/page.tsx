@@ -9,12 +9,12 @@ import { venueStatus, tonightRoom } from "@/lib/hours";
 export const dynamic = "force-dynamic"; // the room programme follows the venue clock
 
 const TAGLINE_WORDS = [
-  "Moody",
-  "Intimate",
-  "An oasis in hectic Addis",
-  "Candles on every table",
-  "Expertly crafted",
-  "You can actually talk",
+  "Old friends & new memories",
+  "A bohemian spirit",
+  "Food & crafted cocktails",
+  "Music from around the world",
+  "Open seven days",
+  "A place to belong",
 ];
 
 export default async function Home() {
@@ -42,21 +42,19 @@ export default async function Home() {
             <div>
               <p className="eyebrow rv">The room</p>
               <h2 className="rv">
-                Low light, painted walls, and a bar that takes <em>its time</em>.
+                A room for <em>good company</em>.
               </h2>
               <p className="lede rv">
-                Two floors above Djibouti Street, behind the velvet drapes of Suite 201, a room has been doing the same
-                thing since {venue.since}: velvet seating deep enough to stay in, candles on every table, and music
-                played at the volume a conversation needs.
+                Velvet textures, culturally inspired details and a bohemian spirit make Black Rose a place to feel at
+                home — whether you&apos;re catching up with familiar faces or making new memories.
               </p>
               <p className="rv">
-                The mural on the wall is ours — the woman with the rose was painted for this room. Come at five for a
-                quiet first drink or Friday Happy Hour. Come after ten when the room fills.
+                Find us in Suite 201 on Djibouti Street. {venue.address.proximity}
               </p>
               <div className="mini rv">
                 <div>
-                  <div className="n">{new Date().getFullYear() - venue.since}</div>
-                  <div className="l">Years in this room</div>
+                  <div className="n">{venue.heritageStat}</div>
+                  <div className="l">Years in Addis</div>
                 </div>
                 <div>
                   <div className="n">{venue.ratings.google.score}</div>
@@ -87,7 +85,7 @@ export default async function Home() {
                 <div>
                   <p className="eyebrow">Inside Suite 201</p>
                   <h2>
-                    Candlelight, velvet &amp; <em>terracotta</em>.
+                    Velvet, colour &amp; <em>character</em>.
                   </h2>
                 </div>
                 <Link className="btn" href="/gallery">
@@ -142,8 +140,8 @@ export default async function Home() {
                 <div className="k">Interactive flipbook</div>
                 <h3>The Menu</h3>
                 <p>
-                  125 cocktails, Ethiopian &amp; sparkling wines, single malts, kitchen plates, and our Friday Happy
-                  Hour chapter.
+                  Explore cocktails, Ethiopian &amp; sparkling wines, single malts and kitchen plates, plus our Friday
+                  Happy Hour chapter.
                 </p>
                 <div className="price">
                   <span>Open flipbook</span>

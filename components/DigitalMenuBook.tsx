@@ -570,7 +570,7 @@ function buildBook(categories: MenuCategoryWithItems[]) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Candlelit Black Rose Printed Page Frame                            */
+/* Black Rose Printed Page Frame                                      */
 /* ------------------------------------------------------------------ */
 
 function PageFrame({
@@ -656,7 +656,7 @@ function renderBookPage(
 
           <div className="bmk-cover-est">
             <span />
-            <b>EST. {venue.since}</b>
+            <b>GOOD COMPANY</b>
             <span />
           </div>
 
@@ -770,7 +770,7 @@ function renderBookPage(
             </div>
             <h4>Black Rose</h4>
             <p>
-              Ordered by name since {venue.since} — dark, floral, dry.
+              Dark, floral, dry.
             </p>
           </div>
 
@@ -1138,7 +1138,7 @@ function renderBookPage(
                 <span>After Dark</span>
               </div>
               <h3 className="bmk-plate-title">
-                Candlelight &amp; <em>Conversation</em>
+                Good <em>Company</em>
               </h3>
             </div>
           </div>
@@ -1153,7 +1153,7 @@ function renderBookPage(
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/img/room.jpg"
-              alt="Candlelit table at Black Rose Lounge"
+              alt="A table with a rose and a fringed lamp at Black Rose Lounge"
               loading="lazy"
             />
             <div className="bmk-plate-scrim" aria-hidden="true" />

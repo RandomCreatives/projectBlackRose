@@ -102,8 +102,8 @@ export default function GalleryShowcase({
             Inside <em>Suite 201</em>.
           </h1>
           <p className="lede rv" style={{ marginBottom: 34 }}>
-            Velvet chairs, terracotta walls, Turkish mosaic lamps, and candles on every table — photographed inside
-            Black Rose Lounge on Djibouti Street. Tap any frame to view full screen.
+            Velvet, colour and culturally inspired details — step inside Black Rose Lounge on Djibouti Street.
+            Tap any frame to view it full screen.
           </p>
 
           {photos.length === 0 ? (

@@ -18,6 +18,14 @@ Do not point this app at it.
 
 RLS is **enabled** on all public tables. `reservations`, `gallery_photos`, `social_links`, and `social_posts` have no public policies (and `anon`/`authenticated` privileges are revoked); the Next.js server reaches the database and storage bucket exclusively through server code holding `SUPABASE_SERVICE_ROLE_KEY`.
 
+## Venue story copy refresh
+
+`migrations/0005_venue_story_copy.sql` is a pending, idempotent data migration for the
+venue-story refresh. Apply it to the Black Rose database when deploying the updated site.
+It replaces only exact original seed captions, tags, alt text and the old seed menu
+claim; owner-edited values, photographs, links and prices are left untouched. Existing
+local file stores can update any old gallery captions through `/admin/gallery`.
+
 ## Vercel environment
 
 Server-side only — never prefix these with `NEXT_PUBLIC_`:

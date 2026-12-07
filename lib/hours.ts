@@ -58,8 +58,8 @@ export function venueStatus(_at?: Date): Status {
 
 /** Tonight's programme line for the hero card. */
 const rooms: Record<number, string> = {
-  0: "No DJ. The quiet room.",
-  1: "No DJ. The quiet room.",
+  0: "Good food, drinks & music",
+  1: "Good food, drinks & music",
   2: "Vinyl & conversation",
   3: "Cocktail hour",
   4: "The salon",

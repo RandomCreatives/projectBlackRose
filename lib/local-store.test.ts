@@ -53,6 +53,7 @@ async function run() {
     assert.ok(blackRose, "Black Rose signature cocktail should be seeded");
     assert.equal(blackRose.price_cents, 44500, "Black Rose regular price should be 445 ETB");
     assert.equal(blackRose.happy_hour_price_cents, 35600, "Black Rose Fri HH price should be 356 ETB");
+    assert.doesNotMatch(blackRose.description, /since 2003/i, "the seed should not assert an unconfirmed founding year");
 
     const wine = seeded.categories.find((c) => c.name === "Wine");
     assert.ok(wine, "Wine chapter should exist");
@@ -265,6 +266,12 @@ async function run() {
     assert.equal(seededGallery.photos.length, 6, "should seed 6 real Black Rose venue photos");
     assert.equal(seededGallery.socials.length, 2, "should seed 2 verified social profiles");
     assert.equal(seededGallery.posts.length, 3, "should seed 3 social showcase highlights");
+    const roomPhoto = seededGallery.photos.find((photo) => photo.image_url === "/img/room.jpg");
+    assert.equal(roomPhoto?.tag, "The room");
+    assert.match(roomPhoto?.alt ?? "", /fringed lamp/i, "room photo alt text should describe the image");
+    for (const post of seededGallery.posts) {
+      assert.doesNotMatch(post.caption, /candlelight|candles lit|since 2003|conversation you can actually hear/i);
+    }
 
     // Upload a valid JPEG buffer + reject invalid data
     const fakeJpeg = Buffer.from([

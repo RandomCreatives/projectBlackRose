@@ -8,10 +8,13 @@
 
 export const venue = {
   name: "Black Rose Lounge",
-  tagline: "An after-dark salon on Djibouti Street",
-  since: 2003,
+  tagline: "Old connections. New memories.",
+  // The client describes 23 years of history; use an evergreen phrase until the
+  // exact founding year is confirmed.
+  heritage: "more than two decades",
+  heritageStat: "20+",
   positioning:
-    "An after-dark salon on Djibouti Street, since 2003: candlelight, a properly made cocktail, and a conversation you can actually hear.",
+    "A welcoming Addis Ababa lounge for good food, crafted cocktails and music from around the world. Open every day on Djibouti Street.",
   address: {
     line1: "Yegemiya Plaza, 2nd floor, Suite 201",
     line2: "Djibouti Street",
@@ -19,6 +22,7 @@ export const venue = {
     country: "Ethiopia",
     plusCode: "XQVM+RW7",
     landmark: "Near Saro Maria Hotel",
+    proximity: "Just off Bole Road, about five minutes from Bole International Airport.",
     full: "Yegemiya Plaza, 2nd floor, Suite 201, Djibouti Street, Addis Ababa, Ethiopia",
   },
   phones: [
@@ -160,7 +164,7 @@ export const menu: Pour[] = [
   {
     kicker: "The house serve",
     name: "Black Rose",
-    body: "Ordered by name, made the same way every night for twenty years. Dark, floral, dry.",
+    body: "A dark, floral and dry house serve.",
     note: "Signature",
     price: "ETB 445",
     placeholder: true,
@@ -184,10 +188,10 @@ export const menu: Pour[] = [
 ];
 
 export const gallery = [
-  { src: "/img/room.jpg", alt: "Candlelit table with fringed mosaic lamp and red rose at Black Rose Lounge", cap: "The room, after dark", tag: "Candlelight", span: "wide" },
-  { src: "/img/gallery/banquette-corner.jpg", alt: "Terracotta corner banquette with ornate gold mirror, mosaic sconces, and candle", cap: "The corner banquette", tag: "Reserve", span: "wide" },
-  { src: "/img/gallery/velvet-tables.jpg", alt: "Crimson and plum velvet chairs around tiled tables with candles and red roses", cap: "Velvet & terracotta", tag: "Main room", span: "wide" },
-  { src: "/img/gallery/table-for-two.jpg", alt: "Table set with candle, red rose, and printed Black Rose menu", cap: "A table for two", tag: "Velvet seating", span: "tall" },
+  { src: "/img/room.jpg", alt: "A table with a fringed lamp, red rose and velvet chairs at Black Rose Lounge", cap: "The room, after dark", tag: "The room", span: "wide" },
+  { src: "/img/gallery/banquette-corner.jpg", alt: "Terracotta corner banquette with a gilded mirror, mosaic sconces and embroidered cushions", cap: "The corner banquette", tag: "Reserve", span: "wide" },
+  { src: "/img/gallery/velvet-tables.jpg", alt: "Crimson and plum velvet chairs around tiled tables with red roses", cap: "Velvet & terracotta", tag: "Main room", span: "wide" },
+  { src: "/img/gallery/table-for-two.jpg", alt: "Table set with a red rose and the printed Black Rose menu", cap: "A table for two", tag: "Velvet seating", span: "tall" },
   { src: "/img/gallery/mosaic-geez.jpg", alt: "Brass Turkish mosaic wall sconce above hand-tiled Ethiopian Ge'ez script cross", cap: "Mosaic & Ge'ez tilework", tag: "The details", span: "tall" },
   { src: "/img/gallery/main-lounge.jpg", alt: "Wide view across Black Rose Lounge in Suite 201", cap: "Across the salon", tag: "Suite 201", span: "wide" },
 ] as const;
