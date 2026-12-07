@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { venue } from "@/content/site";
+import { brandAssets } from "@/lib/brand-assets";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -18,25 +19,25 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["food", "lifestyle", "entertainment"],
     icons: [
       {
-        src: "/favicon/favicon-192.png",
+        src: brandAssets.app.icon192,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/favicon/favicon-512.png",
+        src: brandAssets.app.icon512,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/favicon/icon-maskable-192.png",
+        src: brandAssets.app.maskable192,
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
       },
       {
-        src: "/favicon/icon-maskable-512.png",
+        src: brandAssets.app.maskable512,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
@@ -48,28 +49,28 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Menu",
         description: "Open the 125-item interactive flipbook menu",
         url: "/menu",
-        icons: [{ src: "/favicon/favicon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: brandAssets.app.icon192, sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Reserve a Table",
         short_name: "Reserve",
         description: "Hold a table for the evening in Suite 201",
         url: "/visit",
-        icons: [{ src: "/favicon/favicon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: brandAssets.app.icon192, sizes: "192x192", type: "image/png" }],
       },
       {
         name: "The Week",
         short_name: "The Week",
         description: "Weekly nights, Friday Happy Hour & special sessions",
         url: "/week",
-        icons: [{ src: "/favicon/favicon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: brandAssets.app.icon192, sizes: "192x192", type: "image/png" }],
       },
       {
         name: "Gallery & Socials",
         short_name: "Gallery",
         description: "Photos from Suite 201 & latest dispatches",
         url: "/gallery",
-        icons: [{ src: "/favicon/favicon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [{ src: brandAssets.app.icon192, sizes: "192x192", type: "image/png" }],
       },
     ],
   };
