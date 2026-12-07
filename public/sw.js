@@ -4,9 +4,22 @@ const PAGES_CACHE = "br-pages-v4";
 
 const PRECACHE_URLS = [
   "/offline",
+  // Keep the face-only mark for the footer/admin and previously saved pages.
   "/favicon/favicon-192.png",
   "/favicon/favicon-512.png",
   "/favicon/icon-maskable-192.png",
+  // New paths avoid stale installed/browser icons while preserving saved pages.
+  "/favicon/full-logo.ico",
+  "/favicon/full-logo-16.png",
+  "/favicon/full-logo-32.png",
+  "/favicon/full-logo-48.png",
+  "/favicon/full-logo-192.png",
+  "/favicon/full-logo-512.png",
+  "/favicon/app-icon-180.png",
+  "/favicon/app-icon-192.png",
+  "/favicon/app-icon-512.png",
+  "/favicon/app-icon-maskable-192.png",
+  "/favicon/app-icon-maskable-512.png",
   "/img/room.jpg",
   "/img/watermark.jpg",
   "/img/profile.jpg",

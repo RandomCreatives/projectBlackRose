@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
-import Mark from "./Mark";
 import { nav } from "@/content/site";
+import { brandAssets } from "@/lib/brand-assets";
 
 function NavIcon({ href }: { href: string }) {
   switch (href) {
@@ -121,7 +121,17 @@ export default function Header() {
       <header className={`site${isHome ? "" : " scrolled"}`} id="hdr">
         <div className="wrap bar">
           <Link className="brand" href="/" aria-label="Black Rose Lounge — home">
-            <Mark />
+            {/* Decorative: the adjacent wordmark and link label name the venue. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="mk header-brand-mark"
+              src={brandAssets.browser.png192}
+              alt=""
+              width={40}
+              height={40}
+              aria-hidden="true"
+              decoding="async"
+            />
             <span>Black&nbsp;Rose</span>
           </Link>
 

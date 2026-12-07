@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { venue, openingHoursSpec } from "@/content/site";
 import { getSiteUrl } from "@/lib/site-url";
+import { brandAssets } from "@/lib/brand-assets";
 import PwaManager from "@/components/PwaManager";
 
 const SITE_URL = getSiteUrl();
@@ -54,13 +55,14 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon/favicon.ico", sizes: "any" },
-      { url: "/favicon/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon/favicon-48.png", sizes: "48x48", type: "image/png" },
-      { url: "/favicon/favicon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/favicon/favicon-512.png", sizes: "512x512", type: "image/png" },
+      { url: brandAssets.browser.ico, sizes: "any" },
+      { url: brandAssets.browser.png16, sizes: "16x16", type: "image/png" },
+      { url: brandAssets.browser.png32, sizes: "32x32", type: "image/png" },
+      { url: brandAssets.browser.png48, sizes: "48x48", type: "image/png" },
+      { url: brandAssets.browser.png192, sizes: "192x192", type: "image/png" },
+      { url: brandAssets.browser.png512, sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/favicon/favicon-180.png", sizes: "180x180" }],
+    apple: [{ url: brandAssets.app.appleTouch, sizes: "180x180", type: "image/png" }],
   },
   robots: { index: true, follow: true },
 };

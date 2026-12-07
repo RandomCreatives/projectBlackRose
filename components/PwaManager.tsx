@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { brandAssets } from "@/lib/brand-assets";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -179,7 +180,7 @@ export default function PwaManager() {
         <aside className="pwa-toast" aria-label="Install Black Rose app">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/favicon/favicon-192.png"
+            src={brandAssets.app.icon192}
             alt=""
             width={44}
             height={44}
@@ -225,7 +226,7 @@ export default function PwaManager() {
             <div className="pwa-modal-head">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/favicon/favicon-192.png"
+                src={brandAssets.app.icon192}
                 alt="Black Rose Lounge app icon"
                 width={56}
                 height={56}

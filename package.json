@@ -6,9 +6,10 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "npm run test:hours && npm run test:local",
+    "test": "npm run test:hours && npm run test:local && npm run test:branding",
     "test:hours": "tsx lib/hours.test.ts",
-    "test:local": "tsx lib/local-store.test.ts"
+    "test:local": "tsx lib/local-store.test.ts",
+    "test:branding": "tsx lib/pwa-icons.test.ts"
   },
   "dependencies": {
     "next": "^15.5.29",

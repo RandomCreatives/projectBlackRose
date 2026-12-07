@@ -70,6 +70,10 @@ header.site.scrolled{padding:10px 0;background:rgba(11,9,8,.62);
   transition:width .5s var(--ease),height .5s var(--ease),border-color .4s var(--ease)}
 .brand:hover .mk{border-color:rgba(228,144,72,.72)}
 header.site.scrolled .brand .mk{width:24px;height:24px;border-radius:6px}
+/* The header shows the complete illustration; keep the footer's existing mark unchanged. */
+header.site .brand .header-brand-mark{width:40px;height:40px;padding:3px;
+  object-fit:contain;background:var(--ochre)}
+header.site.scrolled .brand .header-brand-mark{width:36px;height:36px}
 .brand span{font-family:var(--serif);font-size:clamp(11px,1.2vw,15px);letter-spacing:.32em;
   text-transform:uppercase;transition:letter-spacing .6s var(--ease)}
 header.site.scrolled .brand span{letter-spacing:.26em}

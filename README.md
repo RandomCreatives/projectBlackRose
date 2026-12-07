@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm install
 npm run dev        # http://localhost:3000 (persists menu + bookings in .data/ without Supabase)
 npm run build && npm start
-npm test           # always-open badge + hours spec + local-store CRUD assertions
+npm test           # hours, local-store CRUD, and PWA branding checks
 ```
 
 ## Two front doors
@@ -45,6 +45,16 @@ brand ornament. The site's decorative layers are scoped to a `.site` wrapper in 
 | `app/admin/actions.ts` | All admin mutations, each re-checking the session. |
 | `supabase/` | Migration + notes for the reservation and menu tables. |
 | `scripts/import-menu.ts` | Bulk-load a menu from JSON (see `menu.example.json`). |
+
+## PWA branding
+
+The PWA and browser icons use the complete venue illustration already stored as
+`public/img/watermark.jpg`. Their paths are centralised in `lib/brand-assets.ts` and
+pre-cached in `public/sw.js`; the existing face-only mark remains available for other
+site and admin uses. `scripts/generate-brand-icons.sh` regenerates the checked-in icon
+sizes with ImageMagick. App and Apple icons have a small ochre surround, while the
+Android maskable versions fit the entire artwork inside the required circular safe zone.
+Run `npm run test:branding` after changing the artwork or icon paths.
 
 ## The menu is data, not markup
 
