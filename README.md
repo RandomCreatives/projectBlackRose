@@ -67,6 +67,11 @@ Hiding an item (`is_available = false`) takes it off the site without deleting i
 the button for a serve you have run out of. Prices are stored in **minor units**
 (`price_cents`) and formatted at render, so no float maths ever touches money.
 
+In the admin Menu, **Add a category** is at the top; a newly created category opens
+automatically. Choose a category from the contents list to manage its items, including
+hidden categories and any uncategorised items. On smaller screens, the category picker
+stays available while scrolling. Save edits before switching categories.
+
 A unique index on `(category_id, lower(name), lower(group_name))` makes a duplicate within a chapter and group impossible.
 Re-importing the same JSON updates prices rather than duplicating the menu.
 

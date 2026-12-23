@@ -207,14 +207,13 @@ export async function getMenuAdmin(): Promise<AdminMenu> {
 
 export async function createMenuCategory(
   input: Omit<MenuCategory, "id">,
-): Promise<void> {
+): Promise<string | null> {
   if (storageMode === "supabase") {
-    await insert("menu_categories", input);
-    return;
+    const created = await insert<{ id?: string }>("menu_categories", input);
+    return created?.id ?? null;
   }
   if (storageMode === "local") {
-    await localCreateCategory(input);
-    return;
+    return (await localCreateCategory(input)).id;
   }
   throw new Error("No menu backend configured");
 }

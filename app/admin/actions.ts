@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { storageMode } from "@/lib/supabase";
 import { isSignedIn } from "@/lib/auth";
+import { menuCategoryView, menuViewHref } from "@/lib/admin-menu-navigation";
 import {
   createMenuCategory,
   createMenuItem,
@@ -94,7 +95,7 @@ export async function createCategory(fd: FormData) {
   await requireAdmin();
   const name = str(fd, "name", 60);
   if (name.length < 2) return;
-  await createMenuCategory({
+  const id = await createMenuCategory({
     name,
     kicker: str(fd, "kicker", 60),
     note: str(fd, "note", 200),
@@ -105,6 +106,7 @@ export async function createCategory(fd: FormData) {
     is_active: true,
   });
   revalidateMenu();
+  if (id) redirect(menuViewHref(menuCategoryView(id)));
 }
 
 export async function updateCategory(fd: FormData) {
