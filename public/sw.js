@@ -1,6 +1,6 @@
 /* Black Rose Lounge — Progressive Web App Service Worker */
 const STATIC_CACHE = "br-static-v4";
-const PAGES_CACHE = "br-pages-v4";
+const PAGES_CACHE = "br-pages-v6";
 
 const PRECACHE_URLS = [
   "/offline",
@@ -36,19 +36,47 @@ self.addEventListener("install", (event) => {
   );
 });
 
+function isVisit(url) {
+  return new URL(url).pathname.replace(/\/$/, "") === "/visit";
+}
+
+async function matchOlderCache(prefix, current, request) {
+  const keys = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== current).sort().reverse();
+  for (const key of keys) {
+    const match = await (await caches.open(key)).match(request);
+    if (match) return match;
+  }
+  return undefined;
+}
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k !== STATIC_CACHE && k !== PAGES_CACHE)
-            .map((k) => caches.delete(k)),
-        ),
-      )
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const keep = new Set([STATIC_CACHE, PAGES_CACHE]);
+    // Keep saved pages and their static assets, newest cache first. Do not
+    // carry forward /visit: earlier forms had outdated dates, privacy copy or
+    // contact consent. /offline still has contact details.
+    for (const [prefix, current] of [["br-pages-", PAGES_CACHE], ["br-static-", STATIC_CACHE]]) {
+      const target = await caches.open(current);
+      const previous = keys.filter((key) => key.startsWith(prefix) && key !== current).sort().reverse();
+      for (const key of previous) {
+        try {
+          const old = await caches.open(key);
+          for (const req of await old.keys()) {
+            if ((prefix === "br-pages-" && isVisit(req.url)) || await target.match(req)) continue;
+            const response = await old.match(req);
+            if (response) await target.put(req, response);
+          }
+        } catch {
+          // A quota/storage failure must not delete the only saved copy.
+          // Fetch fallback below can still read this old cache, except /visit.
+          keep.add(key);
+        }
+      }
+    }
+    await Promise.all(keys.filter((key) => !keep.has(key)).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -82,14 +110,15 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           const pages = await caches.open(PAGES_CACHE);
-          const direct = await pages.match(req);
+          const direct = await pages.match(req)
+            || (!isVisit(url.href) && await matchOlderCache("br-pages-", PAGES_CACHE, req));
           if (direct) return direct;
           if (url.pathname === "/") {
-            const home = await pages.match("/");
+            const home = await pages.match("/") || await matchOlderCache("br-pages-", PAGES_CACHE, "/");
             if (home) return home;
           }
           const staticCache = await caches.open(STATIC_CACHE);
-          const offline = await staticCache.match("/offline");
+          const offline = await staticCache.match("/offline") || await matchOlderCache("br-static-", STATIC_CACHE, "/offline");
           return offline || new Response("Offline", { status: 503, statusText: "Offline" });
         }),
     );
@@ -105,7 +134,7 @@ self.addEventListener("fetch", (event) => {
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {
-        const cached = await cache.match(req);
+        const cached = await cache.match(req) || await matchOlderCache("br-static-", STATIC_CACHE, req);
         const networkFetch = fetch(req)
           .then((res) => {
             if (res.ok && res.type === "basic") {

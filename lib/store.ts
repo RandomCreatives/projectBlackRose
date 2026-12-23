@@ -1,6 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { insert, remove, rpc, select, storageMode, update } from "./supabase";
+import { CONTACT_CONSENT_VERSION } from "./reservation-consent";
+import type { ReservationNotificationEvent } from "./reservation-events";
 import {
   localDeleteReservation,
   localListReservations,
@@ -20,12 +22,18 @@ export type ReservationInput = {
   name: string;
   phone: string;
   guests: string;
+  visit_date: string;
   night: string;
   time: string;
   notes: string;
 };
 
-export type Reservation = ReservationInput & {
+export type Reservation = Omit<ReservationInput, "visit_date"> & {
+  // Older requests have only a weekday, not an actual calendar date or SMS consent.
+  visit_date?: string | null;
+  contact_consent_at?: string | null;
+  contact_consent_version?: string | null;
+  reservation_notification_events?: ReservationNotificationEvent[];
   reference: string;
   created_at: string;
   source: string;
@@ -37,6 +45,8 @@ export type Reservation = ReservationInput & {
 export type ReservationRecord = ReservationInput & {
   reference: string;
   created_at: string;
+  contact_consent_at: string;
+  contact_consent_version: string;
   source: "web";
   status: "requested";
 };
@@ -60,10 +70,13 @@ export const backend = storageMode === "supabase" ? "supabase" : "file";
 export async function saveReservation(
   input: ReservationInput,
 ): Promise<ReservationRecord> {
+  const createdAt = new Date().toISOString();
   const record: ReservationRecord = {
     ...input,
     reference: reference(),
-    created_at: new Date().toISOString(),
+    created_at: createdAt,
+    contact_consent_at: createdAt,
+    contact_consent_version: CONTACT_CONSENT_VERSION,
     source: "web",
     status: "requested",
   };
@@ -87,7 +100,7 @@ export async function saveReservation(
 export async function listReservations(limit = 300): Promise<Reservation[]> {
   if (storageMode === "supabase") {
     return select<Reservation>("reservations", {
-      select: "*",
+      select: "*,reservation_notification_events(event_type,state,recorded_at)",
       order: "created_at.desc",
       limit: String(limit),
     });
@@ -145,7 +158,7 @@ export async function deleteReservationRecord(ref: string): Promise<void> {
   throw new Error("No reservation backend configured");
 }
 
-export async function purgeOldReservations(keepDays = 45): Promise<number> {
+export async function purgeOldReservations(keepDays = 30): Promise<number> {
   if (storageMode === "supabase") {
     return rpc<number>("purge_old_reservations", { keep_days: keepDays });
   }

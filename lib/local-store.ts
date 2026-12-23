@@ -3,6 +3,8 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import seedJson from "../content/blackrose-menu.json";
 import gallerySeedJson from "../content/gallery-seed.json";
+import { isCalendarDate, venueDateISO } from "./reservation-date";
+import { hasSmsContactConsent, type ReservationNotificationEvent } from "./reservation-events";
 
 export type LocalGallerySpan = "wide" | "tall" | "square";
 export type LocalSocialPlatform =
@@ -87,6 +89,10 @@ export type LocalReservation = {
   phone: string;
   guests: string;
   night: string;
+  visit_date?: string | null;
+  contact_consent_at?: string | null;
+  contact_consent_version?: string | null;
+  reservation_notification_events?: ReservationNotificationEvent[];
   time: string;
   notes: string;
   status: "requested" | "confirmed" | "seated" | "no_show" | "cancelled";
@@ -473,9 +479,17 @@ export async function localSaveReservation(
 ): Promise<LocalReservation> {
   return withLock(reservationsFilePath(), async () => {
     const rows = await readReservationsFile();
-    rows.unshift(record);
+    if (rows.some((row) => row.reference === record.reference)) throw new Error("Duplicate reservation reference");
+    const eligible = record.status === "requested" && Boolean(record.visit_date) && hasSmsContactConsent(record);
+    const stored: LocalReservation = {
+      ...record,
+      reservation_notification_events: eligible
+        ? [{ event_type: "request_acknowledgement", state: "not_configured", recorded_at: new Date().toISOString() }]
+        : [],
+    };
+    rows.unshift(stored);
     await atomicWriteJson(reservationsFilePath(), rows);
-    return record;
+    return stored;
   });
 }
 
@@ -487,9 +501,19 @@ export async function localUpdateReservation(
     const rows = await readReservationsFile();
     const idx = rows.findIndex((r) => r.reference === reference);
     if (idx === -1) return null;
-    rows[idx] = { ...rows[idx], ...patch };
+    const previous = rows[idx];
+    const next = { ...previous, ...patch };
+    const events = [...(next.reservation_notification_events ?? [])];
+    if (previous.status !== "confirmed" && next.status === "confirmed" && next.visit_date
+        && hasSmsContactConsent(next)
+        && events.some((event) => event.event_type === "request_acknowledgement")
+        && !events.some((event) => event.event_type === "host_confirmation")) {
+      events.push({ event_type: "host_confirmation", state: "not_configured", recorded_at: new Date().toISOString() });
+    }
+    next.reservation_notification_events = events;
+    rows[idx] = next;
     await atomicWriteJson(reservationsFilePath(), rows);
-    return rows[idx];
+    return next;
   });
 }
 
@@ -502,14 +526,23 @@ export async function localDeleteReservation(reference: string): Promise<void> {
 }
 
 export async function localPurgeOldReservations(
-  keepDays = 45,
+  keepDays = 30,
+  now: Date = new Date(),
 ): Promise<number> {
+  if (!Number.isInteger(keepDays) || keepDays < 30) throw new Error("Retention must be at least 30 days");
   return withLock(reservationsFilePath(), async () => {
     const rows = await readReservationsFile();
-    const cutoff = Date.now() - keepDays * 24 * 60 * 60 * 1000;
+    const cutoffTime = now.getTime() - keepDays * 24 * 60 * 60 * 1000;
+    const cutoffDate = new Date(`${venueDateISO(now)}T12:00:00.000Z`);
+    cutoffDate.setUTCDate(cutoffDate.getUTCDate() - keepDays);
+    const cutoffDay = cutoffDate.toISOString().slice(0, 10);
     const kept = rows.filter((r) => {
+      if (r.visit_date) {
+        // Preserve malformed local data for manual review instead of guessing.
+        return !isCalendarDate(r.visit_date) || r.visit_date > cutoffDay;
+      }
       const ts = Date.parse(r.created_at);
-      return Number.isNaN(ts) || ts >= cutoff;
+      return Number.isNaN(ts) || ts >= cutoffTime;
     });
     const removed = rows.length - kept.length;
     if (removed > 0) {
