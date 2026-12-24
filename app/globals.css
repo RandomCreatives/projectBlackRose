@@ -716,3 +716,10 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
   .rv{opacity:1;transform:none;filter:none}
   a{color:#000;text-decoration:underline}
 }
+
+/* The Week: one card per saved event, plus individually controlled older cards. */
+.week-event-section{margin-top:52px}
+.week-event-grid{margin-top:24px}
+.week-event-section .card h3{overflow-wrap:anywhere}
+.card .week-event-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.card .week-event-until{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--mute)}

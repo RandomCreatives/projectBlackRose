@@ -1,6 +1,6 @@
 # Black Rose Lounge — website + admin panel
 
-Next.js 15 (App Router) · TypeScript · Supabase · Vercel.
+Next.js 15 (App Router) · TypeScript · Supabase · self-hosted app deployment (AletCloud planned).
 
 Concept **B** from the design phase, productionised. The static concept in
 `/home/user/blackrose_concept_b.html` stays the design reference; this repo is the site.
@@ -26,6 +26,7 @@ Next.js and rerun the build and tests.
 | `/admin/login` | the owners | password, 12-hour session |
 | `/admin/bookings` | the owners | table requests, manual text/call shortcuts, status |
 | `/admin/menu` | the owners | add / edit / hide / delete chapters, items, Shot/Bottle & Full/Half prices |
+| `/admin/events` | the owners | add, edit, show, hide and delete events; switch existing Week page cards on or off |
 
 The admin is a different room on purpose: daylight-legible, no glass, no animation, no
 brand ornament. The site's decorative layers are scoped to a `.site` wrapper in the
@@ -35,7 +36,7 @@ brand ornament. The site's decorative layers are scoped to a `.site` wrapper in 
 
 | Path | What |
 | --- | --- |
-| `content/site.ts` | **Everything static the owners change**: address, phones, hours, the week, gallery captions, socials. |
+| `content/site.ts` | Static venue details and the original Week page cards; newer events are managed in admin. |
 | `content/blackrose-menu.json` | Official 6-chapter, 125-item Black Rose menu with sub-headings, Shot/Bottle & Full/Half columns, inline Friday Happy Hour prices, and bespoke chapter plates. |
 | `components/DigitalMenuBook.tsx` | Interactive editorial flipbook menu (cover, 7 two-page chapter spreads including live-compiled Friday Happy Hour, 3D corner drag/swipe, live search). |
 | `lib/hours.ts` | `venueStatus()` — open/closed in East Africa Time, past-midnight spill included. |
@@ -43,7 +44,9 @@ brand ornament. The site's decorative layers are scoped to a `.site` wrapper in 
 | `lib/supabase.ts` | Server-only REST client. Service-role key never reaches the browser. |
 | `lib/auth.ts` | Signed-cookie session (HMAC + expiry, constant-time compare). |
 | `lib/store.ts` | Reservation read/write path: Supabase, or `.data/reservations.json` in local dev. |
-| `lib/local-store.ts` | Atomic JSON persistence in `.data/` for local development (menu + bookings). |
+| `lib/local-store.ts` | Atomic JSON persistence in `.data/` for local development (menu, bookings, gallery and events). |
+| `lib/week-events.ts`, `lib/week-events-store.ts` | Event validation, Addis Ababa scheduling and server-only event storage. |
+| `app/admin/events/` | Staff event forms, switches and independently authenticated mutations. |
 | `app/api/reservations` | Public form endpoint: validate → throttle → persist → `BR-XXXXX`. |
 | `app/api/admin/login` | Password → session cookie. JSON or form POST. |
 | `app/admin/actions.ts` | All admin mutations, each re-checking the session. |
@@ -83,6 +86,37 @@ npx tsx scripts/import-menu.ts content/blackrose-menu.json --replace   # wipe an
 
 See `supabase/README.md` for the existing project, migration history, and the staged
 reservation rollout. Do not assume a checked-in migration has been applied.
+
+## Week / Events
+
+Staff can add an event in **Week / Events**, enter a Gregorian date and optionally a start
+time, end time and description. Dates and times are for Addis Ababa. An event can happen
+once, repeat weekly on the first date's weekday, or repeat monthly on the same date. A
+monthly event on the 29th, 30th or 31st skips months without that date. A repeating event
+has one saved record, not one copy for every occurrence. Its optional last repeat date is
+inclusive; without one, it repeats until a staff member turns it off or deletes it.
+
+The switch determines whether an event is eligible to appear on `/week`. A one-time event
+is hidden after its Addis Ababa date has passed. An event with an end time earlier than its
+start time is treated as overnight and remains visible until that end time the next day.
+A repeating event stops appearing after its final actual occurrence, even if the chosen
+last repeat date falls later in the week or month. Ended events are kept under **Past
+events** for staff to edit or delete; there is no automatic deletion or scheduler.
+
+Each of the seven original Week page cards has its own switch; a topic can appear on more
+than one card. Some original cards contain unverified sample details and are marked for
+checking. To change their wording, switch the original card off and add a new event. These
+switches affect **The Week page only**; menu and gallery content is managed separately.
+If storage is unavailable, the Week page shows an unavailable message instead of falling
+back to old cards that may have been switched off. The service worker does not save the
+Week page for offline use, because a saved event might have ended or been turned off.
+
+Migration `0009_week_events.sql` is prepared locally but **has not been applied by this
+work**. Before an approved deployment, verify a backup and apply it to the correct database;
+without it, the new event editor cannot save and `/week` displays the unavailable message.
+See `supabase/README.md` for the staged rollout. The local file store is for development or
+isolated previews, not durable production storage; runtime files on some hosts disappear on
+redeploy.
 
 ## Reservation requests and manual replies
 
@@ -135,18 +169,19 @@ reconciliation for ambiguous timeouts. Never replay the current disabled events.
 
 | Key | Where | Notes |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Vercel | canonical URL, OG, JSON-LD, sitemap |
-| `SUPABASE_URL` | Vercel | **server only** |
-| `SUPABASE_SERVICE_ROLE_KEY` | Vercel | **server only**, never `NEXT_PUBLIC_` |
-| `ADMIN_PASSWORD` | Vercel | shared password — replace the approved temporary password before accepting real guest data |
-| `ADMIN_SESSION_SECRET` | Vercel | 32+ random characters recommended; rotating it signs everyone out |
-| `RESERVATION_RATE_LIMIT_SECRET` | Vercel | optional separate 32+ random character HMAC secret; falls back to `ADMIN_SESSION_SECRET` |
+| `NEXT_PUBLIC_SITE_URL` | Build environment | canonical URL, OG, JSON-LD, sitemap; rebuild after changing it |
+| `SUPABASE_URL` | Server environment | **server only** |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server environment | **server only**, never `NEXT_PUBLIC_` |
+| `ADMIN_PASSWORD` | Server environment | shared password — replace the approved temporary password before accepting real guest data |
+| `ADMIN_SESSION_SECRET` | Server environment | 32+ random characters recommended; rotating it signs everyone out |
+| `RESERVATION_RATE_LIMIT_SECRET` | Server environment | optional separate 32+ random character HMAC secret; falls back to `ADMIN_SESSION_SECRET` |
 | `RESERVATION_TRUST_PROXY` | non-Vercel only | set to `1` only when a trusted proxy strips and replaces client-supplied forwarding headers |
 
-In local development without Supabase credentials, both the menu and bookings run against
-atomic JSON files in `.data/` (auto-seeded with starter serves on first load). In
-production without Supabase, the site falls back to the Black Rose on the menu and **refuses
-to accept a booking** rather than silently dropping it.
+In local development without Supabase credentials, the menu, bookings, gallery and events
+use atomic JSON files in `.data/`. The original Week card switches start on. In production
+without Supabase, the site falls back to the Black Rose on the menu, **refuses to accept a
+booking**, and shows an unavailable message for events rather than silently losing changes
+or showing switched-off cards.
 
 ## Accessibility & SEO
 
@@ -162,7 +197,8 @@ disallowed.
 
 ## Still unverified — do not treat as fact
 
-- The **weekly programme** (Tue vinyl / Thu salon / Fri–Sat after eleven) is a proposal from
-  review language, not a published schedule. Flagged on the page.
+- The original **weekly programme** (Tue vinyl / Thu salon / Fri–Sat after eleven) is a
+  proposal from review language, not a verified schedule. Staff should confirm it or turn
+  the relevant cards off; older listings are flagged on the Week page.
 - **WhatsApp** and **Instagram** — no confirmed number or handle, so neither appears.
 - `geo` coordinates are omitted from JSON-LD: the plus code is public, the lat/lng is unverified.

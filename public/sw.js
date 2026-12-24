@@ -1,6 +1,6 @@
 /* Black Rose Lounge — Progressive Web App Service Worker */
 const STATIC_CACHE = "br-static-v4";
-const PAGES_CACHE = "br-pages-v6";
+const PAGES_CACHE = "br-pages-v7";
 
 const PRECACHE_URLS = [
   "/offline",
@@ -40,6 +40,20 @@ function isVisit(url) {
   return new URL(url).pathname.replace(/\/$/, "") === "/visit";
 }
 
+function isWeek(url) {
+  return new URL(url).pathname.replace(/\/+$/, "") === "/week";
+}
+
+function isHome(url) {
+  return new URL(url).pathname === "/";
+}
+
+function discardOldPage(url) {
+  // Earlier /week and homepage copies contained a fixed programme. Old /visit
+  // copies contain outdated forms. Keep other saved pages when upgrading.
+  return isVisit(url) || isWeek(url) || isHome(url);
+}
+
 async function matchOlderCache(prefix, current, request) {
   const keys = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== current).sort().reverse();
   for (const key of keys) {
@@ -54,8 +68,8 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     const keep = new Set([STATIC_CACHE, PAGES_CACHE]);
     // Keep saved pages and their static assets, newest cache first. Do not
-    // carry forward /visit: earlier forms had outdated dates, privacy copy or
-    // contact consent. /offline still has contact details.
+    // carry forward old booking forms or the former fixed event programme.
+    // /offline still has contact details.
     for (const [prefix, current] of [["br-pages-", PAGES_CACHE], ["br-static-", STATIC_CACHE]]) {
       const target = await caches.open(current);
       const previous = keys.filter((key) => key.startsWith(prefix) && key !== current).sort().reverse();
@@ -63,7 +77,7 @@ self.addEventListener("activate", (event) => {
         try {
           const old = await caches.open(key);
           for (const req of await old.keys()) {
-            if ((prefix === "br-pages-" && isVisit(req.url)) || await target.match(req)) continue;
+            if ((prefix === "br-pages-" && discardOldPage(req.url)) || await target.match(req)) continue;
             const response = await old.match(req);
             if (response) await target.put(req, response);
           }
@@ -95,13 +109,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Page navigations: network-first so menu prices/hours stay fresh,
-  // with automatic offline fallback to saved pages or /offline.
+  // Page navigations are network-first. The Week is never cached: a saved
+  // event could have ended or been switched off while the visitor was offline.
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok && res.type === "basic") {
+          if (res.ok && res.type === "basic" && !isWeek(url.href)) {
             const copy = res.clone();
             const cacheKey = url.pathname === "/" ? "/" : req;
             caches.open(PAGES_CACHE).then((c) => c.put(cacheKey, copy)).catch(() => {});
@@ -110,11 +124,13 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(async () => {
           const pages = await caches.open(PAGES_CACHE);
-          const direct = await pages.match(req)
-            || (!isVisit(url.href) && await matchOlderCache("br-pages-", PAGES_CACHE, req));
+          // Do not fall back to old /week, /visit or homepage copies even if
+          // a failed cache migration had to retain them for other assets.
+          const direct = isWeek(url.href) ? undefined : await pages.match(req)
+            || (!discardOldPage(url.href) && await matchOlderCache("br-pages-", PAGES_CACHE, req));
           if (direct) return direct;
-          if (url.pathname === "/") {
-            const home = await pages.match("/") || await matchOlderCache("br-pages-", PAGES_CACHE, "/");
+          if (isHome(url.href)) {
+            const home = await pages.match("/");
             if (home) return home;
           }
           const staticCache = await caches.open(STATIC_CACHE);

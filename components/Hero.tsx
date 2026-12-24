@@ -1,20 +1,8 @@
-"use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { venue } from "@/content/site";
-import { tonightRoom, type Status } from "@/lib/hours";
+import type { Status } from "@/lib/hours";
 
 export default function Hero({ initial, initialRoom }: { initial: Status; initialRoom: string }) {
-  // the room programme follows the venue clock; the open status never changes
-  const [room, setRoom] = useState(initialRoom);
-
-  useEffect(() => {
-    const tick = () => setRoom(tonightRoom());
-    tick();
-    const id = setInterval(tick, 60_000);
-    return () => clearInterval(id);
-  }, []);
-
   return (
     <div className="hero" id="top">
       <div className="hero-wm" aria-hidden="true">
@@ -68,7 +56,7 @@ export default function Hero({ initial, initialRoom }: { initial: Status; initia
             </div>
             <div>
               <div className="k">Tonight’s room</div>
-              <div className="v">{room}</div>
+              <div className="v">{initialRoom}</div>
             </div>
             <div>
               <div className="k">Guests say</div>

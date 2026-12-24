@@ -1,10 +1,19 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import seedJson from "../content/blackrose-menu.json";
 import gallerySeedJson from "../content/gallery-seed.json";
 import { isCalendarDate, venueDateISO } from "./reservation-date";
 import { hasSmsContactConsent, type ReservationNotificationEvent } from "./reservation-events";
+import {
+  defaultLegacyCardSettings,
+  isStoredWeekEvent,
+  legacyCards,
+  type LegacyCardSetting,
+  type WeekEvent,
+  type WeekEventInput,
+} from "./week-events";
 
 export type LocalGallerySpan = "wide" | "tall" | "square";
 export type LocalSocialPlatform =
@@ -115,6 +124,7 @@ function dataDir() {
 
 const menuFilePath = () => path.join(dataDir(), "menu.json");
 const galleryFilePath = () => path.join(dataDir(), "gallery.json");
+const weekEventsFilePath = () => path.join(dataDir(), "week-events.json");
 const uploadsDirPath = () => path.join(dataDir(), "uploads");
 const reservationsFilePath = () => path.join(dataDir(), "reservations.json");
 const legacyReservationsJsonlPath = () =>
@@ -789,4 +799,113 @@ export async function localReadUploadedImage(
   } catch {
     return null;
   }
+}
+
+/* ----------------------------------------------------- week & events */
+
+export type LocalWeekEventsData = {
+  events: WeekEvent[];
+  legacy: LegacyCardSetting[];
+};
+
+function parseWeekEventsFile(raw: string): LocalWeekEventsData {
+  // Never replace a damaged file with the defaults: doing so could lose events or
+  // accidentally turn hidden legacy cards back on.
+  const parsed = JSON.parse(raw) as Partial<LocalWeekEventsData>;
+  if (!Array.isArray(parsed.events) || !Array.isArray(parsed.legacy) || !parsed.events.every(isStoredWeekEvent) ||
+      new Set(parsed.events.map((event) => event.id)).size !== parsed.events.length) {
+    throw new Error("Invalid events file");
+  }
+  const complete = legacyCards.every(({ key }) =>
+    parsed.legacy!.filter((row) => row?.card_key === key && typeof row.is_visible === "boolean").length === 1,
+  );
+  if (!complete) throw new Error("Incomplete existing-card settings");
+  return { events: parsed.events, legacy: parsed.legacy };
+}
+
+async function seedWeekEventsFile(): Promise<LocalWeekEventsData> {
+  const seeded: LocalWeekEventsData = { events: [], legacy: defaultLegacyCardSettings() };
+  await atomicWriteJson(weekEventsFilePath(), seeded);
+  return seeded;
+}
+
+async function readWeekEventsFile(): Promise<LocalWeekEventsData> {
+  let raw: string;
+  try {
+    raw = await readFile(weekEventsFilePath(), "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
+    return seedWeekEventsFile();
+  }
+  return parseWeekEventsFile(raw);
+}
+
+export async function localReadWeekEvents(): Promise<LocalWeekEventsData> {
+  return withLock(weekEventsFilePath(), readWeekEventsFile);
+}
+
+/**
+ * Next's development RSC debugger serializes the value of async readFile calls
+ * into the page response. Read this small, local-only file synchronously on the
+ * public path, then return only visible events; hidden drafts must not leak into
+ * the preview's page source. Production should use Supabase, not the file store.
+ */
+export async function localReadPublicWeekEvents(): Promise<LocalWeekEventsData> {
+  return withLock(weekEventsFilePath(), async () => {
+    let raw: string;
+    try {
+      raw = readFileSync(weekEventsFilePath(), "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
+      return seedWeekEventsFile();
+    }
+    const data = parseWeekEventsFile(raw);
+    return { ...data, events: data.events.filter((event) => event.is_visible) };
+  });
+}
+
+export async function localCreateWeekEvent(input: WeekEventInput): Promise<WeekEvent> {
+  return withLock(weekEventsFilePath(), async () => {
+    const data = await readWeekEventsFile();
+    const event: WeekEvent = { id: randomUUID(), ...input, created_at: new Date().toISOString() };
+    data.events.push(event);
+    await atomicWriteJson(weekEventsFilePath(), data);
+    return event;
+  });
+}
+
+export async function localUpdateWeekEvent(
+  id: string,
+  patch: Partial<WeekEventInput>,
+): Promise<WeekEvent | null> {
+  return withLock(weekEventsFilePath(), async () => {
+    const data = await readWeekEventsFile();
+    const index = data.events.findIndex((event) => event.id === id);
+    if (index < 0) return null;
+    data.events[index] = { ...data.events[index], ...patch };
+    await atomicWriteJson(weekEventsFilePath(), data);
+    return data.events[index];
+  });
+}
+
+export async function localDeleteWeekEvent(id: string): Promise<boolean> {
+  return withLock(weekEventsFilePath(), async () => {
+    const data = await readWeekEventsFile();
+    const next = data.events.filter((event) => event.id !== id);
+    if (next.length === data.events.length) return false;
+    data.events = next;
+    await atomicWriteJson(weekEventsFilePath(), data);
+    return true;
+  });
+}
+
+export async function localSetLegacyCardVisibility(key: string, visible: boolean): Promise<boolean> {
+  return withLock(weekEventsFilePath(), async () => {
+    const data = await readWeekEventsFile();
+    const setting = data.legacy.find((row) => row.card_key === key);
+    if (!setting) return false;
+    setting.is_visible = visible;
+    await atomicWriteJson(weekEventsFilePath(), data);
+    return true;
+  });
 }

@@ -34,13 +34,17 @@ async function run() {
   await old.put("/gallery", new Response("saved gallery"));
   const older = await caches.open("br-pages-v3");
   await older.put("/menu", new Response("older menu"));
-  await older.put("/week", new Response("saved week"));
+  await older.put("/week", new Response("stale week"));
+  await older.put("/week?from=home", new Response("stale week query"));
+  await older.put("/", new Response("old homepage with fixed schedule"));
+  await older.put("/archive", new Response("saved archive"));
   await older.put("/visit?legacy=1", new Response("stale visit from older cache"));
   const preview = await caches.open("br-pages-v5");
   await preview.put("/visit?preview=1", new Response("previous consent form"));
-  const current = await caches.open("br-pages-v6");
-  await current.put("/gallery", new Response("newer gallery"));
-  current.failFor.add(url("/week"));
+  const previous = await caches.open("br-pages-v6");
+  await previous.put("/gallery", new Response("newer gallery"));
+  const current = await caches.open("br-pages-v7");
+  current.failFor.add(url("/archive"));
   const staticCache = await caches.open("br-static-v4");
   await staticCache.put("/offline", new Response("offline contact and phone"));
   await staticCache.put("/img/room.jpg", new Response("saved image"));
@@ -51,29 +55,39 @@ async function run() {
   type Listener = (event: { waitUntil?: (promise: Promise<unknown>) => void; request?: unknown; respondWith?: (promise: Promise<Response>) => void }) => void;
   const listeners: Record<string, Listener> = {};
   let claimed = false;
+  let online = false;
   const self = {
     location: { origin }, clients: { claim: async () => { claimed = true; } },
     addEventListener: (name: string, handler: Listener) => { listeners[name] = handler; },
     skipWaiting: async () => undefined,
   };
   const source = await readFile("public/sw.js", "utf8");
-  runInNewContext(source, { self, caches, URL, Request, Response, fetch: async () => { throw new Error("offline"); } });
+  runInNewContext(source, {
+    self, caches, URL, Request, Response,
+    fetch: async () => {
+      if (!online) throw new Error("offline");
+      const response = new Response("fresh network page");
+      Object.defineProperty(response, "type", { value: "basic" });
+      return response;
+    },
+  });
   let activation: Promise<unknown> | undefined;
   listeners.activate({ waitUntil: (promise) => { activation = promise; } });
   assert.ok(activation);
   await activation;
   assert.equal(claimed, true);
-  assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5"), "fully migrated caches should be removed");
-  assert.ok(stores.has("br-pages-v3") && stores.has("br-static-v3"), "failed migrations must preserve their only saved copies");
+  assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5") && !stores.has("br-pages-v6"), "fully migrated caches should be removed");
+  assert.ok(stores.has("br-pages-v3") && stores.has("br-static-v3"), "failed migrations must preserve their other saved copies");
   assert.equal(await (await current.match("/menu"))?.text(), "saved menu");
   assert.equal(await current.match("/week"), undefined);
+  assert.equal(await current.match("/"), undefined);
   assert.equal(await (await current.match("/gallery"))?.text(), "newer gallery");
   assert.equal(await current.match("/visit"), undefined);
   assert.equal(await current.match("/visit?from=home"), undefined);
   assert.equal(await current.match("/visit?preview=1"), undefined);
   assert.equal(await (await staticCache.match("/img/room.jpg"))?.text(), "saved image");
 
-  async function offlineFetch(path: string, mode = "navigate") {
+  async function navigate(path: string, mode = "navigate") {
     let response: Promise<Response> | undefined;
     listeners.fetch({
       request: { method: "GET", mode, url: `${origin}${path}` },
@@ -82,13 +96,28 @@ async function run() {
     assert.ok(response);
     return (await response).text();
   }
-  assert.equal(await offlineFetch("/menu"), "saved menu");
-  assert.equal(await offlineFetch("/week"), "saved week", "old cache is used if migration ran out of space");
-  assert.equal(await offlineFetch("/_next/static/old.js", "cors"), "old saved chunk");
-  assert.equal(await offlineFetch("/visit"), "offline contact and phone");
-  assert.equal(await offlineFetch("/visit?legacy=1"), "offline contact and phone", "stale forms in retained caches are never served");
-  assert.equal(await offlineFetch("/visit?preview=1"), "offline contact and phone", "a previous consent form is never served");
-  console.log("service-worker upgrade preserves saved pages/assets, including on quota failure, without serving stale reservation forms: OK");
+  assert.equal(await navigate("/menu"), "saved menu");
+  assert.equal(await navigate("/archive"), "saved archive", "unrelated saved pages survive a quota failure");
+  assert.equal(await navigate("/week"), "offline contact and phone");
+  assert.equal(await navigate("/week?from=home"), "offline contact and phone");
+  assert.equal(await navigate("/"), "offline contact and phone", "old homepage programme is not served");
+  assert.equal(await navigate("/_next/static/old.js", "cors"), "old saved chunk");
+  assert.equal(await navigate("/visit"), "offline contact and phone");
+  assert.equal(await navigate("/visit?legacy=1"), "offline contact and phone");
+  assert.equal(await navigate("/visit?preview=1"), "offline contact and phone");
+
+  await current.put("/week", new Response("stale current event page"));
+  assert.equal(await navigate("/week"), "offline contact and phone", "even a current cached event page is never served offline");
+  await current.delete("/week");
+  online = true;
+  assert.equal(await navigate("/week"), "fresh network page");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(await current.match("/week"), undefined, "a fresh event page is not saved for offline use");
+  assert.equal(await navigate("/"), "fresh network page");
+  await new Promise((resolve) => setImmediate(resolve));
+  online = false;
+  assert.equal(await navigate("/"), "fresh network page", "the new neutral homepage can be saved");
+  console.log("service-worker upgrade preserves other pages but never serves stale event pages or old booking forms: OK");
 }
 
 run().catch((error) => { console.error(error); process.exit(1); });

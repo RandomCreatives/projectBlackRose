@@ -56,19 +56,8 @@ export function venueStatus(_at?: Date): Status {
   };
 }
 
-/** Tonight's programme line for the hero card. */
-const rooms: Record<number, string> = {
-  0: "Good food, drinks & music",
-  1: "Good food, drinks & music",
-  2: "Vinyl & conversation",
-  3: "Cocktail hour",
-  4: "The salon",
-  5: "DJ after 10pm",
-  6: "DJ after 10pm",
-};
-
-export const tonightRoom = (at: Date = new Date()) =>
-  rooms[venueClock(at).dow] ?? "Cocktail hour";
+/** Keep this evergreen: the live event schedule can be turned off or changed by staff. */
+export const tonightRoom = (_at: Date = new Date()) => "Good food, drinks & music";
 
 /** Compact week table for the visit panel: groups identical rows. */
 export function weekRows() {

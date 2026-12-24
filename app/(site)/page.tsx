@@ -2,11 +2,11 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
-import { venue, week } from "@/content/site";
+import { venue } from "@/content/site";
 import { getGallery } from "@/lib/gallery";
 import { venueStatus, tonightRoom } from "@/lib/hours";
 
-export const dynamic = "force-dynamic"; // the room programme follows the venue clock
+export const dynamic = "force-dynamic"; // the gallery preview can change in admin
 
 const TAGLINE_WORDS = [
   "Old friends & new memories",
@@ -153,8 +153,7 @@ export default async function Home() {
                 <div className="k">Nights &amp; events</div>
                 <h3>The Week</h3>
                 <p>
-                  {week.length} signature evenings — Tuesday vinyl, Thursday salon, Friday Happy Hour 5–7:30pm, and
-                  late weekend sets.
+                  Explore upcoming events, regular nights and special gatherings at Black Rose.
                 </p>
                 <div className="price">
                   <span>See the schedule</span>

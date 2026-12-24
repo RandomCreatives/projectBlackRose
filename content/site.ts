@@ -132,7 +132,7 @@ export const specialNights: SpecialEvent[] = [
     key: "friday-hh-card",
     when: "Weekly · Fridays",
     title: "Golden Hour in Suite 201",
-    body: "44 pours on the Friday Happy Hour chapter — from the Black Rose signature to classic sours, draft-cold beers, and house wines.",
+    body: "Explore the Friday Happy Hour chapter — from the Black Rose signature to classic sours, cold beers, and house wines.",
     meta: "5:00pm — 7:30pm · Open seating",
     ctaLabel: "See Happy Hour menu",
     ctaHref: "/menu",

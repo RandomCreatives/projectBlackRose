@@ -2,22 +2,32 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { week, specialNights } from "@/content/site";
+import { specialNights, venue, week } from "@/content/site";
 import { venueStatus, tonightRoom } from "@/lib/hours";
+import { getWeekEvents } from "@/lib/week-events-store";
+import { eventDateLabel, eventTimeLabel, legacyCards, nextOccurrence, repeatLabel } from "@/lib/week-events";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "The Week",
-  description:
-    "Weekly rhythm and special nights at Black Rose Lounge — Tuesday vinyl, Thursday salon, Every Friday Happy Hour (5:00–7:30 pm), and late weekend DJ sets.",
+  description: "Explore upcoming events and gatherings at Black Rose Lounge in Addis Ababa.",
   alternates: { canonical: "/week" },
 };
 
-export default function WeekPage() {
+export default async function WeekPage() {
   const now = new Date();
   const status = venueStatus(now);
   const room = tonightRoom(now);
+  const data = await getWeekEvents();
+  const visibleKeys = new Set(data.legacy.filter((setting) => setting.is_visible).map((setting) => setting.card_key));
+  const regular = week.filter((card) => visibleKeys.has(`weekly:${card.key}`));
+  const specials = specialNights.filter((card) => visibleKeys.has(`special:${card.key}`));
+  const needsConfirmation = new Set(legacyCards.filter((card) => card.needsConfirmation).map((card) => card.key));
+  const events = data.events
+    .map((event) => ({ event, occurrence: nextOccurrence(event, now) }))
+    .filter((entry) => entry.occurrence !== null)
+    .sort((a, b) => (a.occurrence!.date + (a.event.start_time ?? "")).localeCompare(b.occurrence!.date + (b.event.start_time ?? "")) || a.event.title.localeCompare(b.event.title));
 
   return (
     <>
@@ -30,84 +40,81 @@ export default function WeekPage() {
               Every night has its own <em>tempo</em>.
             </h1>
             <p className="lede rv" style={{ marginBottom: 28 }}>
-              Quiet vinyl early in the week, Every Friday Happy Hour from five, and late sets once the room fills.
-              Regular nights and special evenings all live right here.
+              Find upcoming events, regular nights and special gatherings at Black Rose.
+              Dates and times are in Addis Ababa.
             </p>
 
             <div className="tonight-bar rv">
               <div>
                 <div className="k">{status.headline}</div>
-                <div className="v">
-                  <span className="dot" aria-hidden="true" />
-                  <span>{status.window}</span>
+                <div className="v"><span className="dot" aria-hidden="true" /><span>{status.window}</span></div>
+              </div>
+              <div><div className="k">Tonight&apos;s room</div><div className="v">{room}</div></div>
+              <div><Link className="btn solid" href="/visit">Reserve tonight <span className="arw">→</span></Link></div>
+            </div>
+
+            {!data.available ? (
+              <p className="lede rv">Event information is temporarily unavailable. Please <a href={`tel:${venue.phones[0].tel}`}>call us</a> for the latest details.</p>
+            ) : events.length === 0 && regular.length === 0 && specials.length === 0 ? (
+              <p className="lede rv">There are no events listed right now. Please check back or <a href={`tel:${venue.phones[0].tel}`}>call us</a> for details.</p>
+            ) : null}
+
+            {events.length ? (
+              <div className="week-event-section">
+                <p className="eyebrow rv">Dates for your diary</p>
+                <h2 className="rv">Upcoming <em>events</em>.</h2>
+                <div className="grid-week week-event-grid">
+                  {events.map(({ event, occurrence }, i) => (
+                    <article className="card rv" key={event.id} style={{ transitionDelay: `${Math.min(i, 6) * 0.08}s` }}>
+                      <div className="k">{occurrence!.continuing ? "In progress · " : ""}{eventDateLabel(occurrence!.date)}</div>
+                      <h3>{event.title}</h3>
+                      {event.description ? <p className="week-event-description">{event.description}</p> : null}
+                      <div className="price"><span>{eventTimeLabel(event) || "Time not listed"}</span><em>{repeatLabel(event)}</em></div>
+                      {event.repeat_until ? <p className="week-event-until">Repeats until {eventDateLabel(event.repeat_until)}</p> : null}
+                    </article>
+                  ))}
                 </div>
               </div>
-              <div>
-                <div className="k">Tonight&apos;s room</div>
-                <div className="v">{room}</div>
-              </div>
-              <div>
-                <Link className="btn solid" href="/visit">
-                  Reserve tonight <span className="arw">→</span>
-                </Link>
-              </div>
-            </div>
+            ) : null}
 
-            <div className="grid-week">
-              {week.map((n, i) => (
-                <article className="card rv" key={n.key} style={{ transitionDelay: `${i * 0.08}s` }}>
-                  <div className="k">{n.day}</div>
-                  <h3>{n.title}</h3>
-                  <p>{n.body}</p>
-                  <div className="price">
-                    <span>{n.meta}</span>
-                    <em>{n.badge}</em>
-                  </div>
-                </article>
-              ))}
-            </div>
+            {regular.length ? (
+              <div className="week-event-section">
+                <p className="eyebrow rv">Regular nights</p>
+                <h2 className="rv">The room&apos;s <em>rhythm</em>.</h2>
+                <div className="grid-week week-event-grid">
+                  {regular.map((card, i) => (
+                    <article className="card rv" key={card.key} style={{ transitionDelay: `${i * 0.08}s` }}>
+                      <div className="k">{card.day}</div><h3>{card.title}</h3><p>{card.body}</p>
+                      <div className="price"><span>{card.meta}</span><em>{card.badge}</em></div>
+                      {needsConfirmation.has(`weekly:${card.key}`) ? <p className="week-event-until">Details need confirmation — please call ahead.</p> : null}
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
 
-        <section className="sec" style={{ paddingTop: 0 }}>
-          <div className="wrap">
-            <p className="eyebrow rv">Special nights &amp; gatherings</p>
-            <h2 className="rv" style={{ maxWidth: "24ch" }}>
-              Hosted tables, Happy Hour &amp; <em>late sessions</em>.
-            </h2>
-
-            <div className="grid3">
-              {specialNights.map((ev, i) => (
-                <article className="card rv" key={ev.key} style={{ transitionDelay: `${i * 0.09}s` }}>
-                  <div className="k">{ev.when}</div>
-                  <h3>{ev.title}</h3>
-                  <p>{ev.body}</p>
-                  <div className="price">
-                    <span>{ev.meta}</span>
-                    <Link href={ev.ctaHref} className="inline-link">
-                      {ev.ctaLabel} →
-                    </Link>
-                  </div>
-                </article>
-              ))}
+        {specials.length ? (
+          <section className="sec" style={{ paddingTop: 0 }}>
+            <div className="wrap">
+              <p className="eyebrow rv">Special nights &amp; gatherings</p>
+              <h2 className="rv" style={{ maxWidth: "24ch" }}>Gather around <em>the room</em>.</h2>
+              <div className="grid3">
+                {specials.map((card, i) => (
+                  <article className="card rv" key={card.key} style={{ transitionDelay: `${i * 0.09}s` }}>
+                    <div className="k">{card.when}</div><h3>{card.title}</h3><p>{card.body}</p>
+                    <div className="price"><span>{card.meta}</span><Link href={card.ctaHref} className="inline-link">{card.ctaLabel} →</Link></div>
+                    {needsConfirmation.has(`special:${card.key}`) ? <p className="week-event-until">Details need confirmation — please call ahead.</p> : null}
+                  </article>
+                ))}
+              </div>
             </div>
-
-            <p className="note rv">
-              <b>Every Friday Happy Hour (5:00 pm – 7:30 pm)</b> is confirmed on our lounge signage. Weekly theme
-              nights are tailored seasonally — check our{" "}
-              <Link href="/gallery" style={{ color: "var(--ochre)" }}>
-                Gallery &amp; Socials
-              </Link>{" "}
-              or call ahead for tonight&apos;s set.
-            </p>
-          </div>
-        </section>
+          </section>
+        ) : null}
       </main>
-
       <Footer />
-      <Link className="pill" href="/visit" id="pill">
-        Reserve a table
-      </Link>
+      <Link className="pill" href="/visit" id="pill">Reserve a table</Link>
     </>
   );
 }

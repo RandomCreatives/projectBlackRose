@@ -78,6 +78,47 @@ consider named accounts and MFA. Current status changes record a time but are no
 attributable to a named staff member. None of those additional protections is implied by
 these migrations.
 
+## Week / Events rollout — separate approval required
+
+`0009_week_events.sql` is **prepared locally, not applied to production by this work**.
+It adds `week_events` and `week_card_settings`, enables RLS, removes public/anonymous/user
+access, and grants the server's service role access. It creates seven on/off settings for
+the existing Week page cards, initially on; re-running the seed does not turn an off card
+back on. It does not modify booking records or send messages. The original cards contain
+unverified sample details, so staff should review them before leaving them on.
+
+1. Verify the actual project, migration history and a usable backup. Obtain explicit
+   approval for the schema and AletCloud application rollout; checking in the file is not
+   approval. Booking migrations `0007`/`0008` remain a separate issue and must not be
+   applied merely because the events feature is being prepared.
+2. Test `0009` and the new app against an isolated staging database with synthetic events.
+   Once approved, apply the event migration before deploying the new app, following the
+   project's migration process. The old app does not depend on the new tables. If the new
+   app is deployed without them, `/week` shows an unavailable message and the event editor
+   cannot save; it deliberately does not fall back to cards that might have been switched off.
+3. Confirm the PostgREST schema cache is ready, check privileges/RLS and the seven switches,
+   and test add/edit/show/hide/delete and the public page with approved synthetic data.
+   Do not edit live events or existing records without permission. Local `week-events.json`
+   is for development/isolated preview only: AletCloud runtime files may be lost on redeploy.
+
+Read-only checks after confirming the tables exist:
+
+```sql
+select to_regclass('public.week_events'), to_regclass('public.week_card_settings');
+select c.relname, c.relrowsecurity,
+       has_table_privilege('anon', c.oid, 'select') as anon_read,
+       has_table_privilege('authenticated', c.oid, 'update') as user_write,
+       has_table_privilege('service_role', c.oid, 'select') as service_read
+from pg_class c where c.oid in ('public.week_events'::regclass, 'public.week_card_settings'::regclass);
+select card_key, is_visible from public.week_card_settings order by card_key;
+```
+
+Expected: both tables exist, RLS is enabled, anonymous read and authenticated write are
+false, service read is true, and all seven card keys are present. The service role needs
+select/insert/update/delete on `week_events` but only select/update on `week_card_settings`;
+verify those and any custom/inherited grants too. Repeat settings must not be reset. Events
+are retained until staff delete them; there is no automatic cleanup job.
+
 ## Privacy and retention
 
 - New requests store `visit_date` as a calendar date in `Africa/Addis_Ababa`, a normalized
