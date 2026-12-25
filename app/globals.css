@@ -264,6 +264,11 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;max-width:460px}
 .hero .cta .btn{flex:1 1 190px}
 
+/* Subtle seasonal artwork stays behind the content and never intercepts taps. */
+.christmas-ornaments{position:absolute;top:calc(82px + env(safe-area-inset-top));
+  right:-10px;width:clamp(180px,14vw,220px);height:auto;
+  z-index:1;opacity:.86;pointer-events:none;filter:drop-shadow(0 4px 16px rgba(0,0,0,.6))}
+
 /* floating glass "tonight" card */
 .tonight{
   margin-top:34px;max-width:520px;border-radius:20px;padding:2px;overflow:hidden;
@@ -364,6 +369,22 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .band blockquote em{font-style:italic;color:var(--ochre)}
 .band cite{display:block;margin-top:22px;font-style:normal;font-size:10px;letter-spacing:.24em;
   text-transform:uppercase;color:var(--mute)}
+
+/* The longer Selamita passage reads as an archival feature, not a current menu promise. */
+.archive-band{isolation:isolate;border-top:1px solid rgba(217,185,120,.12);
+  border-bottom:1px solid rgba(217,185,120,.12)}
+.archive-band .wm img{opacity:.22;filter:saturate(.65)}
+.archive-band:before{background:linear-gradient(90deg,rgba(21,15,10,.94),rgba(21,15,10,.79),rgba(21,15,10,.94))}
+.archive-band .archive-kicker{max-width:none;margin:0 0 26px;color:var(--ochre);font-size:10px;
+  font-weight:600;letter-spacing:.28em;text-transform:uppercase}
+.archive-band blockquote{max-width:72ch;font-size:inherit;line-height:inherit;letter-spacing:normal}
+.archive-band .archive-lead{max-width:25ch;margin:0 auto 25px;font-family:var(--serif);
+  font-size:clamp(27px,4vw,46px);line-height:1.17;letter-spacing:-.02em;color:var(--cream)}
+.archive-band .archive-body{max-width:66ch;margin:0 auto;font-family:var(--sans);
+  font-size:clamp(15px,1.4vw,17px);line-height:1.85;color:#E1D6C9}
+.archive-band cite{max-width:60ch;margin:26px auto 0;color:var(--ash);line-height:1.8;letter-spacing:.18em}
+.archive-band cite span{color:var(--gold)}
+.christmas-sprig{display:block;width:110px;height:auto;margin:0 auto 18px;pointer-events:none}
 
 /* gallery */
 .gal{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:40px}
@@ -629,6 +650,8 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
     radial-gradient(118% 58% at 20% 18%,rgba(21,15,10,.93) 0%,rgba(21,15,10,.74) 44%,rgba(21,15,10,.26) 74%,rgba(21,15,10,.16) 100%),
     linear-gradient(180deg,rgba(21,15,10,.80),rgba(21,15,10,.50) 34%,rgba(21,15,10,.18) 56%,rgba(21,15,10,.10) 74%,var(--ink))}
   .hero h1{font-size:clamp(30px,8.4vw,44px)}
+  .christmas-ornaments{top:calc(74px + env(safe-area-inset-top));right:3%;
+    width:clamp(125px,24vw,180px);opacity:.64}
   .hero .cta{max-width:none}
   .tonight{max-width:none}
   .tonight .inner{grid-template-columns:1fr 1fr;padding:16px}
@@ -677,6 +700,8 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
   .sec-head .btn{width:100%}
 }
 @media(max-width:520px){
+  .christmas-ornaments{top:calc(80px + env(safe-area-inset-top));right:-12px;width:110px;opacity:.5}
+  .archive-band .archive-kicker{letter-spacing:.2em}
   .row2{grid-template-columns:1fr}
   .social-pill{width:100%;justify-content:space-between}
 }
@@ -712,7 +737,7 @@ footer.site a:hover{color:var(--ochre);transform:translateX(3px)}
   body{background:#fff;color:#000}
   body:before,body:after,#glow,.pill,.glass-dock,.cue,.band,.marq,header.site{display:none!important}
   .hero{min-height:auto;padding:0 0 24pt}
-  .hero-wm,.hero-veil,.reserve .bg{display:none}
+  .hero-wm,.hero-veil,.christmas-ornaments,.christmas-sprig,.reserve .bg{display:none}
   .rv{opacity:1;transform:none;filter:none}
   a{color:#000;text-decoration:underline}
 }

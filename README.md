@@ -87,6 +87,18 @@ npx tsx scripts/import-menu.ts content/blackrose-menu.json --replace   # wipe an
 See `supabase/README.md` for the existing project, migration history, and the staged
 reservation rollout. Do not assume a checked-in migration has been applied.
 
+## Homepage story and seasonal artwork
+
+The homepage's introduction and historical *Selamita* passage are in `content/site.ts`.
+The 2007 passage is presented as an archive, not a description of current offerings. Check
+its transcription against the original issue before publication.
+
+Small decorative Christmas accents appear on the homepage from **25 November through
+8 January**, inclusive, using the Addis Ababa calendar. They recur each year and include
+both 25 December and Ethiopian Christmas on 7 January. `lib/seasonal.ts` controls this
+window; there is no database change or admin switch. A previously saved offline homepage
+may continue to show its older appearance until the visitor reconnects.
+
 ## Week / Events
 
 Staff can add an event in **Week / Events**, enter a Gregorian date and optionally a start
