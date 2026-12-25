@@ -91,7 +91,10 @@ reservation rollout. Do not assume a checked-in migration has been applied.
 
 The homepage's introduction and historical *Selamita* passage are in `content/site.ts`.
 The 2007 passage is presented as an archive, not a description of current offerings. Check
-its transcription against the original issue before publication.
+its transcription against the original issue before publication. A homepage slider also
+retains the previously published Google review with its original wording and attribution.
+Guests can pause or navigate the slides; automatic rotation stops for reduced motion and
+when the slider is out of view. Without JavaScript, both quotations remain visible.
 
 Small decorative Christmas accents appear on the homepage from **25 November through
 8 January**, inclusive, using the Addis Ababa calendar. They recur each year and include
