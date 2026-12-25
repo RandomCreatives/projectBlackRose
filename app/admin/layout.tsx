@@ -44,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       {storageMode === "local" ? (
         <div className="admin-banner local">
-          <b>Local mode.</b> Saving bookings and menu edits to <code>.data/</code> on disk until Supabase is
+          <b>Local mode.</b> Saving bookings, menu edits and events on this server until Supabase is
           connected.
         </div>
       ) : storageMode === "none" ? (

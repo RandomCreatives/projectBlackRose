@@ -2,14 +2,16 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
-import { venue, week } from "@/content/site";
+import { ChristmasSprig } from "@/components/ChristmasArt";
+import { homeStory, venue } from "@/content/site";
 import { getGallery } from "@/lib/gallery";
 import { venueStatus, tonightRoom } from "@/lib/hours";
+import { isChristmasSeason } from "@/lib/seasonal";
 
-export const dynamic = "force-dynamic"; // the room programme follows the venue clock
+export const dynamic = "force-dynamic"; // the gallery preview can change in admin
 
 const TAGLINE_WORDS = [
-  "Old friends & new memories",
+  "Old connections & new memories",
   "A bohemian spirit",
   "Food & crafted cocktails",
   "Music from around the world",
@@ -22,13 +24,14 @@ export default async function Home() {
   const now = new Date();
   const status = venueStatus(now);
   const room = tonightRoom(now);
+  const christmas = isChristmasSeason(now);
   const previewPhotos = photos.slice(0, 3);
 
   return (
     <>
       <Header />
       <main id="main">
-        <Hero initial={status} initialRoom={room} />
+        <Hero initial={status} initialRoom={room} christmas={christmas} />
 
         <div className="marq" aria-hidden="true">
           <div className="track">
@@ -44,9 +47,9 @@ export default async function Home() {
               <h2 className="rv">
                 A room for <em>good company</em>.
               </h2>
-              <p className="lede rv">
-                Velvet textures, culturally inspired details and a bohemian spirit make Black Rose a place to feel at
-                home — whether you&apos;re catching up with familiar faces or making new memories.
+              <p className="lede">
+                {homeStory.history} Velvet textures, culturally inspired details and a bohemian spirit give the room
+                its character.
               </p>
               <p className="rv">
                 Find us in Suite 201 on Djibouti Street. {venue.address.proximity}
@@ -114,19 +117,27 @@ export default async function Home() {
           </section>
         ) : null}
 
-        {/* ==================== QUOTE BAND ==================== */}
-        <div className="band">
+        {/* ==================== FROM THE ARCHIVES ==================== */}
+        <section className="band archive-band" aria-labelledby="archive-heading">
           <div className="wm" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/watermark.jpg" alt="" width={1600} height={1600} loading="lazy" />
           </div>
-          <div className="wrap rv">
+          <div className="wrap">
+            <h2 id="archive-heading" className="sr-only">Black Rose in Selamita, 2007</h2>
+            {christmas ? <ChristmasSprig /> : null}
+            <p className="archive-kicker">From the archives · 2007</p>
             <blockquote>
-              “An oasis in <em>hectic</em> Addis Ababa.”
+              <p className="archive-lead">
+                “{homeStory.archive.opening} <em>{homeStory.archive.highlight}</em>
+              </p>
+              <p className="archive-body">{homeStory.archive.body}”</p>
             </blockquote>
-            <cite>Google review · 2025</cite>
+            <cite>
+              <span>{homeStory.archive.publication}</span><br />{homeStory.archive.issue}
+            </cite>
           </div>
-        </div>
+        </section>
 
         {/* ==================== EXPLORE BY TAB ==================== */}
         <section className="sec">
@@ -153,8 +164,7 @@ export default async function Home() {
                 <div className="k">Nights &amp; events</div>
                 <h3>The Week</h3>
                 <p>
-                  {week.length} signature evenings — Tuesday vinyl, Thursday salon, Friday Happy Hour 5–7:30pm, and
-                  late weekend sets.
+                  Explore upcoming events, regular nights and special gatherings at Black Rose.
                 </p>
                 <div className="price">
                   <span>See the schedule</span>

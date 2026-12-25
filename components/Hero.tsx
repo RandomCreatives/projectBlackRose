@@ -1,20 +1,17 @@
-"use client";
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { venue } from "@/content/site";
-import { tonightRoom, type Status } from "@/lib/hours";
+import { homeStory, venue } from "@/content/site";
+import { ChristmasOrnaments } from "@/components/ChristmasArt";
+import type { Status } from "@/lib/hours";
 
-export default function Hero({ initial, initialRoom }: { initial: Status; initialRoom: string }) {
-  // the room programme follows the venue clock; the open status never changes
-  const [room, setRoom] = useState(initialRoom);
-
-  useEffect(() => {
-    const tick = () => setRoom(tonightRoom());
-    tick();
-    const id = setInterval(tick, 60_000);
-    return () => clearInterval(id);
-  }, []);
-
+export default function Hero({
+  initial,
+  initialRoom,
+  christmas,
+}: {
+  initial: Status;
+  initialRoom: string;
+  christmas: boolean;
+}) {
   return (
     <div className="hero" id="top">
       <div className="hero-wm" aria-hidden="true">
@@ -24,6 +21,7 @@ export default function Hero({ initial, initialRoom }: { initial: Status; initia
         <img className="wm-tall" src="/img/profile.jpg" alt="" width={900} height={1349} fetchPriority="high" />
       </div>
       <div className="hero-veil" aria-hidden="true" />
+      {christmas ? <ChristmasOrnaments /> : null}
 
       <div className="wrap">
         <p className="kicker rv">Djibouti Street · Addis Ababa · Open daily</p>
@@ -35,10 +33,7 @@ export default function Hero({ initial, initialRoom }: { initial: Status; initia
             <span>New <em>memories.</em></span>
           </span>
         </h1>
-        <p className="hero-intro rv" style={{ transitionDelay: ".32s" }}>
-          For {venue.heritage}, Black Rose has welcomed friends old and new for good food, crafted cocktails and
-          music from around the world.
-        </p>
+        <p className="hero-intro">{homeStory.welcome}</p>
 
         <div className="cta rv" style={{ transitionDelay: ".5s" }}>
           <Link className="btn solid" href="/visit">
@@ -68,7 +63,7 @@ export default function Hero({ initial, initialRoom }: { initial: Status; initia
             </div>
             <div>
               <div className="k">Tonight’s room</div>
-              <div className="v">{room}</div>
+              <div className="v">{initialRoom}</div>
             </div>
             <div>
               <div className="k">Guests say</div>

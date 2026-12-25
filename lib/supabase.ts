@@ -98,6 +98,16 @@ export async function remove(table: string, match: Query): Promise<void> {
   await handle<unknown>(res);
 }
 
+/** Delete and return the affected rows when the caller needs to report a missing record. */
+export async function removeReturning<T>(table: string, match: Query): Promise<T[]> {
+  const res = await fetch(endpoint(table, { ...match, select: "*" }), {
+    method: "DELETE",
+    headers: headers({ Prefer: "return=representation" }),
+    cache: "no-store",
+  });
+  return (await handle<T[]>(res)) ?? [];
+}
+
 /** RPC for the stored procedures (purge, etc.). */
 export async function rpc<T>(
   fn: string,

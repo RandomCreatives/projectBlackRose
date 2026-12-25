@@ -49,6 +49,19 @@ export const venue = {
   ratings: { google: { score: 4.4, count: 133 }, hotspot: { score: 4.5, count: 126 } },
 } as const;
 
+/** Homepage wording supplied by the venue. The Selamita passage is historical. */
+export const homeStory = {
+  welcome: "Black Rose is a welcoming space where old connections are rekindled and new memories made.",
+  history: "For over two decades, Black Rose has been a popular feature of Addis Ababa nightlife.",
+  archive: {
+    opening: "The Black Rose Lounge is one example of Addis' new found",
+    highlight: "sophistication.",
+    body: "Located in the burgeoning shopping and commerce district on Bole Road, it has plush cushioned chairs which are low to the ground that allow all to see and be seen. The well-stocked bar offers mouth watering Brazilian Mojitos and Capirinhas, among other exotic drinks, unavailable anywhere else in town.",
+    publication: "Selamita",
+    issue: "Ethiopian Airlines in-flight magazine · January–March 2007",
+  },
+} as const;
+
 /** Opening times in minutes from midnight, local (Africa/Addis_Ababa, UTC+3, no DST). Doors at 5pm, every day. Verified on venue door sign. */
 export const hours = [
   { dow: 0, open: 17 * 60, close: 24 * 60 + 30, label: "Sunday", short: "Sun" },
@@ -132,7 +145,7 @@ export const specialNights: SpecialEvent[] = [
     key: "friday-hh-card",
     when: "Weekly · Fridays",
     title: "Golden Hour in Suite 201",
-    body: "44 pours on the Friday Happy Hour chapter — from the Black Rose signature to classic sours, draft-cold beers, and house wines.",
+    body: "Explore the Friday Happy Hour chapter — from the Black Rose signature to classic sours, cold beers, and house wines.",
     meta: "5:00pm — 7:30pm · Open seating",
     ctaLabel: "See Happy Hour menu",
     ctaHref: "/menu",
