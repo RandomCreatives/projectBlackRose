@@ -60,6 +60,12 @@ export const homeStory = {
     publication: "Selamita",
     issue: "Ethiopian Airlines in-flight magazine · January–March 2007",
   },
+  review: {
+    opening: "An oasis in",
+    highlight: "hectic",
+    ending: "Addis Ababa.",
+    attribution: "Google review · 2025",
+  },
 } as const;
 
 /** Opening times in minutes from midnight, local (Africa/Addis_Ababa, UTC+3, no DST). Doors at 5pm, every day. Verified on venue door sign. */

@@ -3,6 +3,7 @@ import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import Footer from "@/components/Footer";
 import { ChristmasSprig } from "@/components/ChristmasArt";
+import QuoteSlider from "@/components/QuoteSlider";
 import { homeStory, venue } from "@/content/site";
 import { getGallery } from "@/lib/gallery";
 import { venueStatus, tonightRoom } from "@/lib/hours";
@@ -117,25 +118,16 @@ export default async function Home() {
           </section>
         ) : null}
 
-        {/* ==================== FROM THE ARCHIVES ==================== */}
-        <section className="band archive-band" aria-labelledby="archive-heading">
+        {/* ==================== STORIES & REVIEWS ==================== */}
+        <section className="band archive-band" aria-labelledby="stories-heading">
           <div className="wm" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/img/watermark.jpg" alt="" width={1600} height={1600} loading="lazy" />
           </div>
           <div className="wrap">
-            <h2 id="archive-heading" className="sr-only">Black Rose in Selamita, 2007</h2>
+            <h2 id="stories-heading" className="sr-only">Stories and reviews</h2>
             {christmas ? <ChristmasSprig /> : null}
-            <p className="archive-kicker">From the archives · 2007</p>
-            <blockquote>
-              <p className="archive-lead">
-                “{homeStory.archive.opening} <em>{homeStory.archive.highlight}</em>
-              </p>
-              <p className="archive-body">{homeStory.archive.body}”</p>
-            </blockquote>
-            <cite>
-              <span>{homeStory.archive.publication}</span><br />{homeStory.archive.issue}
-            </cite>
+            <QuoteSlider />
           </div>
         </section>
 

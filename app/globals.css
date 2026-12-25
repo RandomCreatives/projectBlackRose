@@ -386,6 +386,23 @@ nav.main a[aria-current="page"]{color:var(--ochre);background:rgba(228,144,72,.1
 .archive-band cite span{color:var(--gold)}
 .christmas-sprig{display:block;width:110px;height:auto;margin:0 auto 18px;pointer-events:none}
 
+/* Both quotations are visible without JavaScript; enhancement turns them into slides. */
+.quote-slide + .quote-slide{margin-top:50px;padding-top:50px;border-top:1px solid rgba(217,185,120,.18)}
+.quote-carousel.is-enhanced .quote-window{overflow:hidden}
+.quote-carousel.is-enhanced .quote-track{display:flex;align-items:stretch;transition:transform .8s var(--ease)}
+.quote-carousel.is-enhanced .quote-slide{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.quote-carousel.is-enhanced .quote-slide + .quote-slide{margin:0;padding:0;border:0}
+.archive-band .guest-quote{max-width:18ch;font-family:var(--serif);font-size:clamp(30px,4.5vw,52px);
+  line-height:1.18;letter-spacing:-.02em;color:var(--cream)}
+.quote-controls{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:38px}
+.quote-arrow,.quote-toggle{min-height:44px;border:1px solid rgba(217,185,120,.36);color:var(--cream);
+  background:rgba(255,246,236,.045);cursor:pointer;transition:border-color .25s,background .25s}
+.quote-arrow:hover,.quote-toggle:hover{border-color:var(--gold);background:rgba(217,185,120,.12)}
+.quote-arrow{width:44px;border-radius:50%;font-size:19px;line-height:1}
+.quote-count{min-width:52px;color:var(--ash);font-size:10px;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.quote-toggle{border-radius:100px;padding:0 16px;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+
 /* gallery */
 .gal{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:40px}
 .gal .frame{height:100%;min-height:240px}
