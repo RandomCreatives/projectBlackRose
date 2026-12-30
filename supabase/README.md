@@ -76,13 +76,12 @@ text shortcut is shown only for the current recorded consent and a suitable vali
 it opens the host's own messaging app without a prefilled message or delivery tracking.
 Legacy requests without recognised consent have no text shortcut; the host can call.
 
-The live deployment's shared admin password and per-instance login throttle are not a
-robust production access-control system. Replace the temporary password with a strong one,
-limit admin access, add durable edge/WAF protection and consider named accounts and MFA.
-Current status changes record a time but are not attributable to a named staff member.
-The prepared login changes below are not live until separately approved and deployed.
+The shared admin password, even with a shared login quota, is not a robust production
+access-control system. Replace the temporary password with a strong one, limit admin
+access, add durable edge/WAF protection and consider named accounts and MFA. Current
+status changes record a time but are not attributable to a named staff member.
 
-## Prepared security changes — not applied
+## Security changes and rollout
 
 A read-only security review found RLS enabled on all ten public tables. Anonymous and
 authenticated roles had broad table grants on `menu_categories` and `menu_items`,
@@ -95,12 +94,12 @@ Other checked application tables deny anonymous table access; the three public-s
 security-definer functions were not executable by anon/authenticated. Check custom roles,
 inherited/column grants, additional policies and integrations separately.
 
-The following files are **local preparations only**, not production migrations:
+The migrations have separate production statuses:
 
-- `0010_restrict_menu_access.sql` removes public/anon/authenticated menu grants and the
-  two public-read policies, while retaining service-role CRUD. It does not change rows.
-  This application uses only the server-side service role, but an external direct database
-  client could stop working; identify and approve any affected integrations first.
+- `0010_restrict_menu_access.sql` is **not applied**. It removes public/anon/authenticated
+  menu grants and the two public-read policies, while retaining service-role CRUD. It does
+  not change rows. This application uses only the server-side service role, but an external
+  direct database client could stop working; identify and approve affected integrations first.
 - `0011_admin_login_throttle.sql` creates a private sliding-window quota ledger and a
   service-role-only RPC. A global lock serializes checks across instances. Only keyed IP
   hashes (when a proxy is trusted) and attempt times are stored, not passwords or raw IPs.
@@ -110,7 +109,15 @@ The following files are **local preparations only**, not production migrations:
   no cleanup scheduler is created. The one-time migration refuses to overwrite existing
   objects of the same names.
 
-Obtain explicit approval and a tested backup before production changes. In a separate
+On Black Rose production, `0011` was applied as `20261230142054_admin_login_throttle` after
+explicit approval to proceed without a confirmed tested backup. The stored SQL SHA-256 was
+`2ede478bf1e865a163449546bcf59e0a2106562ad05fd36eb6c74e7b3ca5dcfb`, matching the local
+file. RLS and effective role permissions were checked, and a synthetic service-role quota
+call succeeded in a rolled-back subtransaction. Database and REST health were healthy.
+No production login was attempted; the deployed app and PostgREST integration still need
+verification. A tested backup remains outstanding.
+
+For other production changes, obtain explicit approval and a tested backup. In a separate
 synthetic environment, verify the existing schema, role grants, PostgREST schema refresh,
 app compatibility, and approved recovery plan. Apply and verify `0011` **before**
 deploying the matching app; otherwise new sign-ins fail closed. The old app does not use
@@ -119,9 +126,10 @@ forms, both public pages and staff edits using synthetic data only. Do not submi
 bookings, send SMS, or change live guest records without specific approval. Rolling back
 must keep the new quota RPC available for any app version that still requires it.
 
-Read-only checks after an approved rollout should show no anon/authenticated menu grants,
-service-role CRUD still present, RLS enabled, and only service-role execute on the new
-RPC. Check actual roles and policy definitions, not just these examples:
+After a separately approved `0010` rollout, read-only checks should show no
+anon/authenticated menu grants, service-role CRUD still present and RLS enabled. The new
+quota RPC should be executable by the service role but not anon/authenticated. Check actual
+roles and policy definitions, not just these examples:
 
 ```sql
 select c.relname, c.relrowsecurity,
@@ -187,10 +195,10 @@ are retained until staff delete them; there is no automatic cleanup job.
   appropriately reviewed database trigger/migration. A valid number is not proof of
   ownership or that it can receive SMS. Notes should not contain health information.
 - An older form could submit guest details in the URL if JavaScript was unavailable or
-  had not yet loaded. The prepared app disables submission until ready and uses a POST
-  fallback; a service-worker upgrade discards previously saved forms. The changes are
-  not live yet and cannot remove information already captured in browser history, logs,
-  caches or other copies. Review retention and access to those systems separately.
+  had not yet loaded. This app version disables submission until ready and uses a POST
+  fallback; a service-worker upgrade discards previously saved forms. Deployment determines
+  when the changes take effect. They cannot remove information already captured in browser
+  history, logs, caches or other copies. Review retention and access to those systems separately.
 - Dated records become eligible for cleanup at the start of the Addis Ababa calendar day
   30 days after the visit date. Legacy records without a visit date use creation time plus
   30 days. Review active legacy requests before purging: their actual visit dates cannot

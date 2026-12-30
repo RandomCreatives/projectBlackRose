@@ -190,18 +190,20 @@ reconciliation for ambiguous timeouts. Never replay the current disabled events.
 
 ## Security hardening and rollout
 
-The security changes in this working tree are **not yet live**. Read-only inspection found
-that the production menu tables grant broad privileges to `anon` and `authenticated`, and
-an available item in a hidden chapter can still satisfy the direct public-read policy.
-No production menu rows were inspected for this finding. `0010_restrict_menu_access.sql`
-removes those direct grants and policies; confirm no external integration depends on them.
+A read-only inspection found that the production menu tables grant broad privileges to
+`anon` and `authenticated`, and an available item in a hidden chapter can still satisfy
+the direct public-read policy. No production menu rows were inspected for this finding.
+`0010_restrict_menu_access.sql` removes those direct grants and policies but has **not**
+been applied; confirm that no external integration depends on them before a separate rollout.
 
-`0011_admin_login_throttle.sql` provides the shared login quota required by the new app
-code. **Do not deploy this app before applying and verifying `0011`**: without its RPC,
-new admin sign-ins fail closed. Both migrations require an approved, backed-up rollout;
-see `supabase/README.md`. Neither changes guest or menu records. Existing logged-in
-sessions expire normally; the password is still shared and there is no per-person audit
-trail or individual session revocation.
+`0011_admin_login_throttle.sql` provides the shared login quota required by the app code.
+It was applied to the Black Rose database as `20261230142054_admin_login_throttle` after
+explicit approval to proceed without a confirmed tested backup. A tested backup remains
+outstanding. In any other environment, **apply and verify `0011` before deploying this
+app**: without its RPC, new admin sign-ins fail closed. See `supabase/README.md` for the
+rollout and verification details. Neither migration changes guest or menu records. Existing
+logged-in sessions expire normally; the password is still shared and there is no per-person
+audit trail or individual session revocation.
 
 The new login limit permits up to eight parsed attempts per trusted IP and 40 overall in a
 rolling 15 minutes; a blocked IP does not consume the global allowance. The global quota
