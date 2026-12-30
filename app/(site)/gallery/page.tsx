@@ -15,13 +15,18 @@ export const metadata: Metadata = {
 };
 
 export default async function GalleryPage() {
-  const { photos, socials, posts } = await getGallery();
+  const { photos, socials, posts, source } = await getGallery();
 
   return (
     <>
       <Header />
       <main id="main">
-        <GalleryShowcase photos={photos} socials={socials} posts={posts} />
+        {source === "unavailable" ? (
+          <section className="sec page-top"><div className="wrap">
+            <h1>Gallery &amp; Socials</h1>
+            <p role="status">The gallery is temporarily unavailable. Please try again later.</p>
+          </div></section>
+        ) : <GalleryShowcase photos={photos} socials={socials} posts={posts} />}
       </main>
       <Footer />
       <Link className="pill" href="/visit" id="pill">

@@ -15,10 +15,20 @@ async function run() {
     await db.exec(migration);
     const seeded = (await db.query<{ card_key: string; is_visible: boolean }>("select card_key, is_visible from public.week_card_settings order by card_key")).rows;
     assert.deepEqual(seeded, defaultLegacyCardSettings().sort((a, b) => a.card_key.localeCompare(b.card_key)));
-    await db.exec("update public.week_card_settings set is_visible = false where card_key = 'weekly:tue';");
+    assert.deepEqual(seeded.filter((row) => row.is_visible), [{ card_key: "weekly:fri-hh", is_visible: true }],
+      "only the verified Friday Happy Hour card is on by default");
+    await db.exec("insert into public.week_card_settings (card_key) values ('test:default-hidden');");
+    assert.equal((await db.query<{ is_visible: boolean }>("select is_visible from public.week_card_settings where card_key = 'test:default-hidden'")).rows[0].is_visible, false,
+      "a new setting is hidden unless explicitly enabled");
+    await db.exec("delete from public.week_card_settings where card_key = 'test:default-hidden';");
+    await db.exec("update public.week_card_settings set is_visible = true where card_key = 'weekly:tue';");
+    await db.exec("update public.week_card_settings set is_visible = false where card_key = 'weekly:fri-hh';");
     await db.exec(migration);
-    assert.equal((await db.query<{ is_visible: boolean }>("select is_visible from public.week_card_settings where card_key = 'weekly:tue'")).rows[0].is_visible, false,
-      "reapplying the migration never turns an old card back on");
+    const switched = (await db.query<{ card_key: string; is_visible: boolean }>("select card_key, is_visible from public.week_card_settings where card_key in ('weekly:tue', 'weekly:fri-hh') order by card_key")).rows;
+    assert.deepEqual(switched, [
+      { card_key: "weekly:fri-hh", is_visible: false },
+      { card_key: "weekly:tue", is_visible: true },
+    ], "reapplying the migration preserves switches in both directions");
     assert.equal((await db.query<{ count: number }>("select count(*)::int as count from public.reservations")).rows[0].count, 1);
 
     for (const table of ["week_events", "week_card_settings"]) {

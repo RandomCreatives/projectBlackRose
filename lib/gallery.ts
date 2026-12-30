@@ -1,6 +1,5 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import gallerySeedJson from "@/content/gallery-seed.json";
 import { insert, remove, select, storageMode, update, uploadStorageObject } from "./supabase";
 import {
   detectImageExtension,
@@ -11,6 +10,7 @@ import {
   localDeleteSocialLink,
   localDeleteSocialPost,
   localReadGallery,
+  localReadPublicGallery,
   localSaveUploadedImage,
   localUpdateGalleryPhoto,
   localUpdateSocialLink,
@@ -33,41 +33,24 @@ export type GalleryData = {
   photos: GalleryPhoto[];
   socials: SocialLink[];
   posts: SocialPost[];
-  source: "database" | "local" | "fallback";
+  source: "database" | "local" | "unavailable";
 };
 
-function staticFallback(): GalleryData {
-  const seed = gallerySeedJson as {
-    photos: GalleryPhoto[];
-    socials: SocialLink[];
-    posts: SocialPost[];
-  };
-  return {
-    photos: seed.photos.filter((p) => p.is_visible),
-    socials: seed.socials.filter((s) => s.is_visible),
-    posts: seed.posts.filter((p) => p.is_visible),
-    source: "fallback",
-  };
-}
+const UNAVAILABLE: GalleryData = { photos: [], socials: [], posts: [], source: "unavailable" };
 
-/** Public gallery & socials read — visible records only, safe fallback on any error. */
+/** Public gallery & socials read — visible records only; never republish hidden seed data. */
 export async function getGallery(): Promise<GalleryData> {
   if (storageMode === "local") {
     try {
-      const data = await localReadGallery();
-      return {
-        photos: data.photos.filter((p) => p.is_visible),
-        socials: data.socials.filter((s) => s.is_visible),
-        posts: data.posts.filter((p) => p.is_visible),
-        source: "local",
-      };
-    } catch (err) {
-      console.error("[gallery] local read failed, serving fallback", err);
-      return staticFallback();
+      const data = await localReadPublicGallery();
+      return { ...data, source: "local" };
+    } catch {
+      console.error("gallery.local_read_failed");
+      return UNAVAILABLE;
     }
   }
 
-  if (storageMode === "none") return staticFallback();
+  if (storageMode === "none") return UNAVAILABLE;
 
   try {
     const [photos, socials, posts] = await Promise.all([
@@ -88,13 +71,15 @@ export async function getGallery(): Promise<GalleryData> {
       }),
     ]);
 
-    if (photos.length === 0 && socials.length === 0 && posts.length === 0) {
-      return staticFallback();
-    }
-    return { photos, socials, posts, source: "database" };
-  } catch (err) {
-    console.error("[gallery] supabase read failed, serving fallback", err);
-    return staticFallback();
+    return {
+      photos: photos.filter((photo) => photo.is_visible === true),
+      socials: socials.filter((social) => social.is_visible === true),
+      posts: posts.filter((post) => post.is_visible === true),
+      source: "database",
+    };
+  } catch {
+    console.error("gallery.read_failed");
+    return UNAVAILABLE;
   }
 }
 
@@ -105,7 +90,7 @@ export async function getGalleryForAdmin(): Promise<GalleryData> {
     return { ...data, source: "local" };
   }
   if (storageMode === "none") {
-    return { photos: [], socials: [], posts: [], source: "fallback" };
+    return UNAVAILABLE;
   }
   const [photos, socials, posts] = await Promise.all([
     select<GalleryPhoto>("gallery_photos", {

@@ -17,9 +17,9 @@ The fix revokes public/anon/authenticated reservation table privileges and funct
 execution, grants the server's `service_role` access, and fixes the function search path.
 It did **not** delete reservation data or alter retention. Read-only verification showed
 public, anonymous and authenticated execution blocked; the service role retained execution
-and table select/insert/update/delete, with RLS enabled. The existing function still has a
-45-day default until `0007` is separately approved and applied. Do not re-grant public
-execution as a workaround if the app fails; check its server-side service key.
+and table select/insert/update/delete, with RLS enabled. The later approved `0007` update
+changed the cleanup default to 30 days; applying that update did not run cleanup. Do not
+re-grant public execution as a workaround if the app fails; check its server-side service key.
 
 For future checks, the following queries are read-only:
 
@@ -38,21 +38,26 @@ roles and inherited grants as well. Do not expose the service-role key to the br
 ## Schema and staged rollout
 
 The existing project contains the menu, reservations, gallery/social tables, and the public
-`gallery-media` bucket. The story-copy migration `0005_venue_story_copy.sql` was applied to
-this project; always recheck the migration history before another rollout. `0006` is
-applied to the current Black Rose project; `0007` and `0008` are **prepared locally, not
-applied or deployed by this work**.
+`gallery-media` bucket. The story-copy and cleanup-security updates were applied earlier.
+With explicit owner approval, the SQL from `0007`, `0008` and the revised `0009` was
+applied together to the Black Rose project as migration
+`20261230102901_booking_week_foundations_safe_cards`, preceded by
+`rollouts/booking_week_preflight.sql`. The applied SQL matched the isolated, tested bundle.
+The owner was advised that no tested backup was available. No production test booking,
+SMS or cleanup was run. Read-only checks confirmed the new objects, relationship, RLS and
+service-role permissions; live authenticated booking actions remain untested.
+
+For a different environment, first check its actual schema, migration history and a usable
+backup, and obtain approval for its rollout:
 
 1. Confirm `0006_lock_down_reservation_cleanup.sql` is applied and the privileges above
    still hold. Apply it independently in any new environment before the app rollout.
-2. Before deploying this branch, obtain approval for the application/schema rollout and
-   back up the database. Configure a strong server-side `ADMIN_SESSION_SECRET` and,
-   preferably, a distinct `RESERVATION_RATE_LIMIT_SECRET`. Then apply
-   `0007_reservation_foundation.sql`, followed by
-   `0008_reservation_notification_events.sql`.
+2. Configure a strong server-side `ADMIN_SESSION_SECRET` and, preferably, a distinct
+   `RESERVATION_RATE_LIMIT_SECRET`. Apply `0007_reservation_foundation.sql`, followed by
+   `0008_reservation_notification_events.sql` and the appropriate Week migration.
 3. Verify privileges and the new RPC/table/trigger in a safe environment. Deploy the app
-   only after both migrations. An app deployed first fails closed: the quota RPC will be
-   missing and the admin event relationship will not be available. Verify the PostgREST
+   only after the needed migrations. An app deployed first fails closed: the quota RPC will
+   be missing and the admin event relationship will not be available. Verify the PostgREST
    schema cache has refreshed after applying the foreign key. Use approved synthetic test
    data in staging; do not send test SMS or alter production records without approval.
 4. Check the request form, reference, consent, admin manual-text link, status change, quota
@@ -71,35 +76,90 @@ text shortcut is shown only for the current recorded consent and a suitable vali
 it opens the host's own messaging app without a prefilled message or delivery tracking.
 Legacy requests without recognised consent have no text shortcut; the host can call.
 
-The current shared admin password and per-instance login throttle are not a robust
-production access-control system. Replace the approved temporary password with a strong
-one before real guest data, limit admin access, add durable edge/WAF protection and
-consider named accounts and MFA. Current status changes record a time but are not
-attributable to a named staff member. None of those additional protections is implied by
-these migrations.
+The live deployment's shared admin password and per-instance login throttle are not a
+robust production access-control system. Replace the temporary password with a strong one,
+limit admin access, add durable edge/WAF protection and consider named accounts and MFA.
+Current status changes record a time but are not attributable to a named staff member.
+The prepared login changes below are not live until separately approved and deployed.
 
-## Week / Events rollout — separate approval required
+## Prepared security changes — not applied
 
-`0009_week_events.sql` is **prepared locally, not applied to production by this work**.
-It adds `week_events` and `week_card_settings`, enables RLS, removes public/anonymous/user
-access, and grants the server's service role access. It creates seven on/off settings for
-the existing Week page cards, initially on; re-running the seed does not turn an off card
-back on. It does not modify booking records or send messages. The original cards contain
-unverified sample details, so staff should review them before leaving them on.
+A read-only security review found RLS enabled on all ten public tables. Anonymous and
+authenticated roles had broad table grants on `menu_categories` and `menu_items`,
+including `TRUNCATE`; their only observed RLS policies permit SELECT of active categories
+and available items, respectively. Consequently an available item in a hidden category
+can still match the direct public database policy. The roles cannot log in directly and
+no public write policy was found; the grants alone do **not** establish an exposed REST
+TRUNCATE or mutation path. No production menu rows were inspected for this finding.
+Other checked application tables deny anonymous table access; the three public-schema
+security-definer functions were not executable by anon/authenticated. Check custom roles,
+inherited/column grants, additional policies and integrations separately.
 
-1. Verify the actual project, migration history and a usable backup. Obtain explicit
-   approval for the schema and AletCloud application rollout; checking in the file is not
-   approval. Booking migrations `0007`/`0008` remain a separate issue and must not be
-   applied merely because the events feature is being prepared.
-2. Test `0009` and the new app against an isolated staging database with synthetic events.
-   Once approved, apply the event migration before deploying the new app, following the
-   project's migration process. The old app does not depend on the new tables. If the new
-   app is deployed without them, `/week` shows an unavailable message and the event editor
-   cannot save; it deliberately does not fall back to cards that might have been switched off.
-3. Confirm the PostgREST schema cache is ready, check privileges/RLS and the seven switches,
-   and test add/edit/show/hide/delete and the public page with approved synthetic data.
-   Do not edit live events or existing records without permission. Local `week-events.json`
-   is for development/isolated preview only: AletCloud runtime files may be lost on redeploy.
+The following files are **local preparations only**, not production migrations:
+
+- `0010_restrict_menu_access.sql` removes public/anon/authenticated menu grants and the
+  two public-read policies, while retaining service-role CRUD. It does not change rows.
+  This application uses only the server-side service role, but an external direct database
+  client could stop working; identify and approve any affected integrations first.
+- `0011_admin_login_throttle.sql` creates a private sliding-window quota ledger and a
+  service-role-only RPC. A global lock serializes checks across instances. Only keyed IP
+  hashes (when a proxy is trusted) and attempt times are stored, not passwords or raw IPs.
+  Eight attempts per IP and 40 total are allowed per rolling 15 minutes; a blocked IP does
+  not use the global quota. The global quota applies without a trusted IP, but can be used
+  to temporarily deny sign-in. Expired IP hashes are pruned on a later allowed attempt;
+  no cleanup scheduler is created. The one-time migration refuses to overwrite existing
+  objects of the same names.
+
+Obtain explicit approval and a tested backup before production changes. In a separate
+synthetic environment, verify the existing schema, role grants, PostgREST schema refresh,
+app compatibility, and approved recovery plan. Apply and verify `0011` **before**
+deploying the matching app; otherwise new sign-ins fail closed. The old app does not use
+the new quota, and `0010` can be evaluated independently. Test admin login, same-origin
+forms, both public pages and staff edits using synthetic data only. Do not submit production
+bookings, send SMS, or change live guest records without specific approval. Rolling back
+must keep the new quota RPC available for any app version that still requires it.
+
+Read-only checks after an approved rollout should show no anon/authenticated menu grants,
+service-role CRUD still present, RLS enabled, and only service-role execute on the new
+RPC. Check actual roles and policy definitions, not just these examples:
+
+```sql
+select c.relname, c.relrowsecurity,
+       has_table_privilege('anon', c.oid, 'select') as anon_read,
+       has_table_privilege('anon', c.oid, 'truncate') as anon_truncate,
+       has_table_privilege('authenticated', c.oid, 'select') as user_read,
+       has_table_privilege('service_role', c.oid, 'select') as service_read
+from pg_class c where c.oid in ('public.menu_categories'::regclass, 'public.menu_items'::regclass);
+select to_regclass('public.admin_login_rate_limits'),
+       to_regprocedure('public.consume_admin_login_quota(text)');
+```
+
+Do not treat the shared quota as MFA or DDoS protection. Protect all paths to the origin,
+configure a trusted edge/WAF and proxy headers correctly, use strong secrets, and plan
+named staff accounts with MFA and individual revocation. The basic CSP still permits
+inline code; it is not a strict XSS policy. Hiding an uploaded image does not make its
+previously public Storage URL private or erase cached copies. Social profiles, social
+posts, and offline copies have separate visibility/lifetimes: hiding a profile does not
+hide a post linking to it, and old offline pages may still show prior public content.
+
+## Week / Events rollout
+
+The revised `0009_week_events.sql` was included in the approved combined production
+migration `20261230102901_booking_week_foundations_safe_cards`. It adds `week_events` and
+`week_card_settings`, enables RLS, removes public/anonymous/user access, and grants the
+server's service role access. On initial rollout only `weekly:fri-hh` (the verified
+Friday Happy Hour card) was on; the six cards with unverified details were off. Staff may
+review and change those switches. Re-running the seed preserves existing choices.
+Read-only checks confirmed all seven settings and the live `/week` page showed Friday
+Happy Hour. Authenticated live event editing has not been tested.
+
+For another environment, verify the project, migration history and a usable backup, and
+obtain explicit approval before changing its schema or deployment. Test `0009` and the app
+with synthetic events first. If the app is deployed without the tables, `/week` shows an
+unavailable message and the editor cannot save; it deliberately does not fall back to cards
+that might have been switched off. Confirm PostgREST, privileges/RLS and all seven switches,
+then test edits only with approved data. Local `week-events.json` is for development or
+isolated preview only: AletCloud runtime files may be lost on redeploy.
 
 Read-only checks after confirming the tables exist:
 
@@ -126,6 +186,11 @@ are retained until staff delete them; there is no automatic cleanup job.
   are in `lib/reservation-consent.ts`; changing that wording requires a new version and an
   appropriately reviewed database trigger/migration. A valid number is not proof of
   ownership or that it can receive SMS. Notes should not contain health information.
+- An older form could submit guest details in the URL if JavaScript was unavailable or
+  had not yet loaded. The prepared app disables submission until ready and uses a POST
+  fallback; a service-worker upgrade discards previously saved forms. The changes are
+  not live yet and cannot remove information already captured in browser history, logs,
+  caches or other copies. Review retention and access to those systems separately.
 - Dated records become eligible for cleanup at the start of the Addis Ababa calendar day
   30 days after the visit date. Legacy records without a visit date use creation time plus
   30 days. Review active legacy requests before purging: their actual visit dates cannot
@@ -180,13 +245,23 @@ SUPABASE_SERVICE_ROLE_KEY=<server-side service-role key>
 ADMIN_PASSWORD=<strong owners' password>
 ADMIN_SESSION_SECRET=<32+ random characters>
 RESERVATION_RATE_LIMIT_SECRET=<separate 32+ random characters; optional>
+ADMIN_RATE_LIMIT_SECRET=<separate 32+ random characters; optional>
 NEXT_PUBLIC_SITE_URL=https://<vercel-or-custom-domain>
 ```
 
-The optional rate-limit secret falls back to `ADMIN_SESSION_SECRET` (minimum 16 characters
-in code); use a distinct, randomly generated 32+ character value for production. On Vercel,
+The optional rate-limit secrets fall back to `ADMIN_SESSION_SECRET` (minimum 16 characters
+in code); use distinct, randomly generated 32+ character values for production. On Vercel,
 client-IP headers are trusted only when `VERCEL=1`. Outside Vercel they are ignored unless
-`RESERVATION_TRUST_PROXY=1` is set **and** a trusted proxy strips and replaces incoming
-forwarded headers. Without a trusted IP, only the per-phone limit applies. See Vercel's
-[request-header documentation](https://vercel.com/docs/headers/request-headers).
-Rotating `ADMIN_SESSION_SECRET` signs every admin session out immediately.
+the relevant `RESERVATION_TRUST_PROXY=1` or `ADMIN_TRUST_PROXY=1` is set **and** a trusted
+proxy strips/replaces incoming forwarding headers, with no direct route around the proxy.
+Without a trusted IP, the reservation per-phone and admin global quotas still apply. The
+proxy must also replace `x-forwarded-host` for same-origin checks. This app prefers
+`x-vercel-forwarded-for` on Vercel, which identifies the client connecting directly to
+Vercel. If another CDN or proxy sits in front, many visitors may share that proxy IP and
+hit the same per-IP login and reservation limits, even when Enterprise Trusted Proxy is
+configured. Verify the actual routing and client-IP behavior before rollout; do not assume
+those limits identify individual guests. See Vercel's
+[request-header documentation](https://vercel.com/docs/headers/request-headers) and
+[reverse-proxy guidance](https://vercel.com/kb/guide/how-to-build-a-honeypot-with-vercel-web-application-firewall).
+Rotating `ADMIN_SESSION_SECRET` signs every admin session out immediately; rotating a
+rate-limit secret resets effective per-identifier keys. Never share these values in chat.

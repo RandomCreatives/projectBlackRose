@@ -31,13 +31,6 @@ export const venue = {
   ],
   whatsapp: null as string | null, // UNVERIFIED — do not invent a number
   email: "blackrosehiwet@gmail.com",
-  socials: [
-    { label: "Facebook", href: "https://www.facebook.com/Blackroseaddis1/" },
-    {
-      label: "Tripadvisor",
-      href: "https://www.tripadvisor.com/Restaurant_Review-g293791-d5408589-Reviews-Black_Rose_Lounge-Addis_Ababa.html",
-    },
-  ],
   mapUrl:
     "https://www.google.com/maps/search/?api=1&query=Black+Rose+Lounge+Yegemiya+Plaza+Djibouti+Street+Addis+Ababa",
   directionsUrl:

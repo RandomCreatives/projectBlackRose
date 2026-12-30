@@ -1,11 +1,11 @@
 import { insert, remove, select, storageMode, update } from "./supabase";
 import {
-  defaultMenuSeed,
   localCreateCategory,
   localCreateItem,
   localDeleteCategory,
   localDeleteItem,
   localReadMenuData,
+  localReadPublicMenuData,
   localUpdateCategory,
   localUpdateItem,
 } from "./local-store";
@@ -47,7 +47,7 @@ export type MenuCategoryWithItems = MenuCategory & { items: MenuItem[] };
 
 export type Menu = {
   categories: MenuCategoryWithItems[];
-  source: "supabase" | "local" | "fallback";
+  source: "supabase" | "local" | "unavailable";
 };
 
 export type AdminMenu = {
@@ -55,25 +55,8 @@ export type AdminMenu = {
   uncategorised: MenuItem[];
 };
 
-/**
- * Shown if no database is reachable (or in preview/static builds without env vars) —
- * built from the complete 6-chapter / 125-item Black Rose Lounge seed so the menu
- * never collapses to a partial stub.
- */
-function buildFallbackMenu(): Menu {
-  const { categories, items } = defaultMenuSeed();
-  return {
-    source: "fallback",
-    categories: categories
-      .filter((c) => c.is_active)
-      .map((c) => ({
-        ...c,
-        items: items.filter((i) => i.is_available && i.category_id === c.id),
-      })),
-  };
-}
-
-const FALLBACK: Menu = buildFallbackMenu();
+/** Never republish a hard-coded menu when staff visibility settings are unavailable. */
+const UNAVAILABLE: Menu = { source: "unavailable", categories: [] };
 
 function normalizeCategory(c: Partial<MenuCategory> & { id: string; name: string }): MenuCategory {
   return {
@@ -128,21 +111,27 @@ function groupAdminMenu(
 export async function getMenu(): Promise<Menu> {
   if (storageMode === "supabase") {
     try {
-      const [rawCategories, rawItems] = await Promise.all([
-        select<MenuCategory>("menu_categories", {
-          select: "*",
-          is_active: "eq.true",
-          order: "sort_order.asc,name.asc",
-        }),
-        select<MenuItem>("menu_items", {
-          select: "*",
-          is_available: "eq.true",
-          order: "sort_order.asc,name.asc",
-        }),
-      ]);
-      const categories = rawCategories.map(normalizeCategory);
-      const items = rawItems.map(normalizeItem);
-      if (!categories.length) return FALLBACK;
+      const rawCategories = await select<MenuCategory>("menu_categories", {
+        select: "*",
+        is_active: "eq.true",
+        order: "sort_order.asc,name.asc",
+      });
+      const categories = rawCategories.filter((category) => category.is_active === true).map(normalizeCategory);
+      // An intentionally hidden menu must not be replaced with the old seed.
+      if (!categories.length) return { source: "supabase", categories: [] };
+      const ids = categories.map((category) => category.id);
+      if (ids.some((id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))) {
+        throw new Error("Invalid menu category identifier");
+      }
+      // Do not fetch available items belonging to hidden chapters. Besides
+      // minimizing data, this keeps them out of development RSC diagnostics.
+      const rawItems = await select<MenuItem>("menu_items", {
+        select: "*",
+        is_available: "eq.true",
+        category_id: `in.(${ids.join(",")})`,
+        order: "sort_order.asc,name.asc",
+      });
+      const items = rawItems.filter((item) => item.is_available === true).map(normalizeItem);
       return {
         source: "supabase",
         categories: categories.map((c) => ({
@@ -150,32 +139,29 @@ export async function getMenu(): Promise<Menu> {
           items: items.filter((i) => i.category_id === c.id),
         })),
       };
-    } catch (err) {
-      console.error("menu.read.failed", err);
-      return FALLBACK;
+    } catch {
+      console.error("menu.read.failed");
+      return UNAVAILABLE;
     }
   }
 
   if (storageMode === "local") {
     try {
-      const { categories, items } = await localReadMenuData();
-      const liveCategories = categories.filter((c) => c.is_active);
-      const liveItems = items.filter((i) => i.is_available);
-      if (!liveCategories.length) return FALLBACK;
+      const { categories, items } = await localReadPublicMenuData();
       return {
         source: "local",
-        categories: liveCategories.map((c) => ({
+        categories: categories.map((c) => ({
           ...c,
-          items: liveItems.filter((i) => i.category_id === c.id),
+          items: items.filter((i) => i.category_id === c.id),
         })),
       };
-    } catch (err) {
-      console.error("menu.local.read.failed", err);
-      return FALLBACK;
+    } catch {
+      console.error("menu.local.read.failed");
+      return UNAVAILABLE;
     }
   }
 
-  return FALLBACK;
+  return UNAVAILABLE;
 }
 
 /** Admin menu: everything, including hidden rows and uncategorised items. */

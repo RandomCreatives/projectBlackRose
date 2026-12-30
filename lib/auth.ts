@@ -90,20 +90,6 @@ export function sessionCookieOptions(req?: Request) {
   };
 }
 
-/** Build a proxy-safe base origin so redirects never point at 0.0.0.0 / internal ports. */
-export function requestOrigin(req: Request): string {
-  const host =
-    req.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
-    req.headers.get("host");
-  if (host) {
-    const proto =
-      req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
-      (req.url.startsWith("https://") ? "https" : "http");
-    return `${proto}://${host}`;
-  }
-  return new URL(req.url).origin;
-}
-
 export async function setSession() {
   const jar = await cookies();
   jar.set(COOKIE, issueToken(), {

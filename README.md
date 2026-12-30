@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm install
 npm run dev        # http://localhost:3000 (persists menu + bookings in .data/ without Supabase)
 npm run build && npm start
-npm test           # hours, stores, branding, reservation API + SQL migration checks
+npm test           # application, reservation, security and isolated SQL/render checks
 ```
 
 The `next` → `postcss` npm override selects a patched PostCSS 8.x while this version of
@@ -67,8 +67,12 @@ Run `npm run test:branding` after changing the artwork or icon paths.
 
 The page renders whatever is in `menu_categories` / `menu_items`, in the owners' order.
 Hiding an item (`is_available = false`) takes it off the site without deleting it — that is
-the button for a serve you have run out of. Prices are stored in **minor units**
-(`price_cents`) and formatted at render, so no float maths ever touches money.
+the button for a serve you have run out of. Hidden categories and their items are not sent
+to public pages. If all categories are hidden, or current visibility settings cannot be
+read, the menu is unavailable instead of republishing an old seed. Local development
+still starts with the sample menu. Hiding content cannot retract copies already seen,
+cached offline, or shared. Prices are stored in **minor units** (`price_cents`) and
+formatted at render, so no float maths ever touches money.
 
 In the admin Menu, **Add a category** is at the top; a newly created category opens
 automatically. Choose a category from the contents list to manage its items, including
@@ -126,12 +130,13 @@ If storage is unavailable, the Week page shows an unavailable message instead of
 back to old cards that may have been switched off. The service worker does not save the
 Week page for offline use, because a saved event might have ended or been turned off.
 
-Migration `0009_week_events.sql` is prepared locally but **has not been applied by this
-work**. Before an approved deployment, verify a backup and apply it to the correct database;
-without it, the new event editor cannot save and `/week` displays the unavailable message.
-See `supabase/README.md` for the staged rollout. The local file store is for development or
-isolated previews, not durable production storage; runtime files on some hosts disappear on
-redeploy.
+With owner approval, the revised Week schema was applied to the Black Rose production
+database together with the booking foundations as migration
+`20261230102901_booking_week_foundations_safe_cards`. Initially, only the verified Friday
+Happy Hour card was on; the six cards needing confirmation were off. The public `/week` page
+was checked after the update; authenticated live event edits have not been tested. See
+`supabase/README.md` for rollout details. The local file store is for development or isolated
+previews, not durable production storage; runtime files on some hosts disappear on redeploy.
 
 ## Reservation requests and manual replies
 
@@ -139,7 +144,10 @@ redeploy.
 website gives guests an on-screen reference, but sends no SMS. Hosts must regularly check
 `/admin/bookings`, verify availability, and reply themselves; status changes do not notify
 anyone. No callback deadline or table hold is guaranteed. If a response is lost, the guest
-should call before retrying because form submission itself is not idempotent.
+should call before retrying because form submission itself is not idempotent. Online
+requests require JavaScript; without it, guests should call. Submission stays disabled
+until the handler is ready, and its native fallback is POST rather than a URL containing
+guest details.
 
 For each request, the host checks availability and contacts the guest. Where phone/SMS
 consent is recorded and the number is suitable for the shortcut, **Text from your phone**
@@ -180,6 +188,46 @@ monitoring, expiry, authenticated delivery callbacks, and provider-side idempote
 reconciliation for ambiguous timeouts. Never replay the current disabled events. See
 `supabase/README.md` for the applied security fix, deployment order and detailed checklist.
 
+## Security hardening and rollout
+
+The security changes in this working tree are **not yet live**. Read-only inspection found
+that the production menu tables grant broad privileges to `anon` and `authenticated`, and
+an available item in a hidden chapter can still satisfy the direct public-read policy.
+No production menu rows were inspected for this finding. `0010_restrict_menu_access.sql`
+removes those direct grants and policies; confirm no external integration depends on them.
+
+`0011_admin_login_throttle.sql` provides the shared login quota required by the new app
+code. **Do not deploy this app before applying and verifying `0011`**: without its RPC,
+new admin sign-ins fail closed. Both migrations require an approved, backed-up rollout;
+see `supabase/README.md`. Neither changes guest or menu records. Existing logged-in
+sessions expire normally; the password is still shared and there is no per-person audit
+trail or individual session revocation.
+
+The new login limit permits up to eight parsed attempts per trusted IP and 40 overall in a
+rolling 15 minutes; a blocked IP does not consume the global allowance. The global quota
+also applies when no trusted IP is available, and deliberately creates a temporary lockout
+risk during distributed abuse. Supabase-backed deployments share the limit across app
+instances and reject new sign-ins if the quota service fails. A CDN in front of Vercel can
+cause many visitors to share one IP bucket; verify the deployed proxy chain before rollout.
+File-store mode is only per-process and is unsuitable for distributed production. These controls are not a WAF,
+DDoS protection or MFA: use a strong unique admin password, restrict admin access at a
+trusted edge, protect the origin from direct bypass, and plan named accounts with MFA.
+
+The reservation form's native fallback no longer places guest details in the URL; the
+service-worker upgrade discards older saved booking forms once visitors update online.
+This cannot erase browser history, logs or copies already made by an older version.
+Login/logout accept same-origin POSTs only; sign-out is not a GET. Admin pages, admin API
+and reservation responses are marked private and no-store. The baseline Content Security Policy restricts production
+framing, form destinations and other resources, but permits inline scripts/styles for this Next.js
+app and is **not** a nonce-based strict XSS defense. Test a stricter policy separately.
+The existing production HSTS policy includes subdomains for two years; verify HTTPS on all
+covered hosts before rollout and account for browsers that may already have cached it.
+Gallery uploads are public media: hiding a gallery entry does not revoke an already known
+public image URL or remove cached copies. Never upload private guest information there.
+Visible social profiles also appear in structured data; hiding a profile removes that entry,
+not separately managed posts that may link to the same address. Saved offline menu/gallery
+pages can still show previously published content until their caches are replaced.
+
 ## Environment
 
 | Key | Where | Notes |
@@ -189,14 +237,16 @@ reconciliation for ambiguous timeouts. Never replay the current disabled events.
 | `SUPABASE_SERVICE_ROLE_KEY` | Server environment | **server only**, never `NEXT_PUBLIC_` |
 | `ADMIN_PASSWORD` | Server environment | shared password — replace the approved temporary password before accepting real guest data |
 | `ADMIN_SESSION_SECRET` | Server environment | 32+ random characters recommended; rotating it signs everyone out |
-| `RESERVATION_RATE_LIMIT_SECRET` | Server environment | optional separate 32+ random character HMAC secret; falls back to `ADMIN_SESSION_SECRET` |
-| `RESERVATION_TRUST_PROXY` | non-Vercel only | set to `1` only when a trusted proxy strips and replaces client-supplied forwarding headers |
+| `RESERVATION_RATE_LIMIT_SECRET`, `ADMIN_RATE_LIMIT_SECRET` | Server environment | optional distinct 32+ random character HMAC secrets; each falls back to `ADMIN_SESSION_SECRET` |
+| `RESERVATION_TRUST_PROXY`, `ADMIN_TRUST_PROXY` | non-Vercel only | set to `1` only when a trusted proxy strips/replaces forwarding headers **and** direct access around it is blocked |
 
 In local development without Supabase credentials, the menu, bookings, gallery and events
-use atomic JSON files in `.data/`. The original Week card switches start on. In production
-without Supabase, the site falls back to the Black Rose on the menu, **refuses to accept a
-booking**, and shows an unavailable message for events rather than silently losing changes
-or showing switched-off cards.
+use atomic JSON files in `.data/`; initially only the verified Friday Happy Hour card is on.
+Do not use production guest data in a development server. `.env*` files are Git-ignored
+except the example; keep any custom local-data directory outside the repository. In
+production, missing or unavailable storage makes the menu/gallery/events unavailable,
+**refuses bookings**, and fails new admin sign-ins closed rather than republishing stale
+content or silently losing changes.
 
 ## Accessibility & SEO
 

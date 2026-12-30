@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { safeAdminDestination } from "@/lib/admin-path";
 
 export default function LoginForm({ next, initialError }: { next: string; initialError: string | null }) {
   const [password, setPassword] = useState("");
@@ -19,7 +20,7 @@ export default function LoginForm({ next, initialError }: { next: string; initia
       if (res.ok) {
         // A full navigation, not router.replace: the session cookie is set by this very
         // response, and a client-side transition can beat the browser to it.
-        window.location.assign(next.startsWith("/admin") ? next : "/admin/bookings");
+        window.location.assign(safeAdminDestination(next));
         return;
       }
       const body = (await res.json().catch(() => ({}))) as { error?: string };

@@ -6,7 +6,7 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "test": "npm run test:hours && npm run test:seasonal && npm run test:quotes && npm run test:local && npm run test:branding && npm run test:menu-admin && npm run test:events && npm run test:reservations",
+    "test": "npm run test:hours && npm run test:seasonal && npm run test:quotes && npm run test:local && npm run test:branding && npm run test:menu-admin && npm run test:events && npm run test:reservations && npm run test:admin-rollout && npm run test:security",
     "test:hours": "tsx lib/hours.test.ts",
     "test:seasonal": "tsx lib/seasonal.test.ts",
     "test:quotes": "tsx lib/quote-slider.test.tsx",
@@ -14,7 +14,9 @@
     "test:branding": "tsx lib/pwa-icons.test.ts",
     "test:menu-admin": "tsx lib/admin-menu-navigation.test.ts && node --conditions=react-server --import tsx lib/admin-menu-category.test.ts",
     "test:events": "tsx lib/week-events.test.ts && node --conditions=react-server --import tsx lib/week-events-local.test.ts && node --conditions=react-server --import tsx lib/week-events-supabase.test.ts && tsx lib/week-events-migration.test.ts",
-    "test:reservations": "tsx lib/reservation-validation.test.ts && tsx lib/reservation-contact.test.ts && tsx lib/reservation-local.test.ts && node --conditions=react-server --import tsx lib/reservation-api.test.ts && tsx lib/reservation-migrations.test.ts && tsx lib/sw-reservation-cache.test.ts"
+    "test:reservations": "tsx lib/reservation-validation.test.ts && tsx lib/reservation-contact.test.ts && tsx lib/reservation-local.test.ts && node --conditions=react-server --import tsx lib/reservation-api.test.ts && tsx lib/reservation-migrations.test.ts && tsx lib/sw-reservation-cache.test.ts",
+    "test:admin-rollout": "tsx lib/admin-rollout-migration.test.ts",
+    "test:security": "tsx lib/security-migrations.test.ts && node --conditions=react-server --import tsx lib/admin-security.test.ts && node --conditions=react-server --import tsx lib/supabase-errors.test.ts && node --conditions=react-server --import tsx lib/public-visibility.test.ts && node --conditions=react-server --import tsx lib/security-render.test.ts"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.18",

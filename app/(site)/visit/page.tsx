@@ -31,7 +31,7 @@ export default function VisitPage() {
             <img src="/img/room.jpg" alt="" width={900} height={675} />
           </div>
           <div className="wrap">
-            <div className="panel rv">
+            <div className="panel">
               <div>
                 <p className="eyebrow">Find us &amp; reserve</p>
                 <h1 className="panel-title">

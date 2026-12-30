@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isSignedIn } from "@/lib/auth";
 import { storageMode } from "@/lib/supabase";
+import { galleryUploadError, readGalleryUpload } from "@/lib/gallery-upload-input";
 import {
   createGalleryPhoto,
   createSocialLink,
@@ -84,8 +85,7 @@ function sanitizeUrl(raw: string, allowRelative = true): string {
 async function resolveImageInput(fd: FormData): Promise<string> {
   const file = fd.get("image_file");
   if (file instanceof File && file.size > 0) {
-    const buf = Buffer.from(await file.arrayBuffer());
-    return saveGalleryUpload(buf);
+    return saveGalleryUpload(await readGalleryUpload(file));
   }
   return sanitizeUrl(str(fd, "image_url", 500), true);
 }
@@ -102,7 +102,7 @@ export async function addGalleryPhoto(fd: FormData) {
     image_url = await resolveImageInput(fd);
   } catch (err) {
     const msg = encodeURIComponent(
-      err instanceof Error ? err.message : "Upload failed",
+      galleryUploadError(err),
     );
     redirect(`/admin/gallery?err=${msg}`);
   }
@@ -132,19 +132,11 @@ export async function saveGalleryPhoto(fd: FormData) {
 
   const spanRaw = str(fd, "span", 16) as GallerySpan;
   const span = SPANS.includes(spanRaw) ? spanRaw : "wide";
-  let image_url = sanitizeUrl(str(fd, "image_url", 500), true);
-
-  const file = fd.get("image_file");
-  if (file instanceof File && file.size > 0) {
-    try {
-      const buf = Buffer.from(await file.arrayBuffer());
-      image_url = await saveGalleryUpload(buf);
-    } catch (err) {
-      const msg = encodeURIComponent(
-        err instanceof Error ? err.message : "Upload failed",
-      );
-      redirect(`/admin/gallery?err=${msg}`);
-    }
+  let image_url = "";
+  try {
+    image_url = await resolveImageInput(fd);
+  } catch (err) {
+    redirect(`/admin/gallery?err=${encodeURIComponent(galleryUploadError(err))}`);
   }
 
   await updateGalleryPhoto(id, {
@@ -241,7 +233,7 @@ export async function addSocialPost(fd: FormData) {
     image_url = await resolveImageInput(fd);
   } catch (err) {
     const msg = encodeURIComponent(
-      err instanceof Error ? err.message : "Upload failed",
+      galleryUploadError(err),
     );
     redirect(`/admin/gallery?err=${msg}`);
   }
@@ -271,19 +263,11 @@ export async function saveSocialPost(fd: FormData) {
 
   const platRaw = str(fd, "platform", 20) as Exclude<SocialPlatform, "whatsapp">;
   const platform = POST_PLATFORMS.includes(platRaw) ? platRaw : "instagram";
-  let image_url = sanitizeUrl(str(fd, "image_url", 500), true);
-
-  const file = fd.get("image_file");
-  if (file instanceof File && file.size > 0) {
-    try {
-      const buf = Buffer.from(await file.arrayBuffer());
-      image_url = await saveGalleryUpload(buf);
-    } catch (err) {
-      const msg = encodeURIComponent(
-        err instanceof Error ? err.message : "Upload failed",
-      );
-      redirect(`/admin/gallery?err=${msg}`);
-    }
+  let image_url = "";
+  try {
+    image_url = await resolveImageInput(fd);
+  } catch (err) {
+    redirect(`/admin/gallery?err=${encodeURIComponent(galleryUploadError(err))}`);
   }
 
   await updateSocialPost(id, {

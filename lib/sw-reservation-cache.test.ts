@@ -39,11 +39,15 @@ async function run() {
   await older.put("/", new Response("old homepage with fixed schedule"));
   await older.put("/archive", new Response("saved archive"));
   await older.put("/visit?legacy=1", new Response("stale visit from older cache"));
+  await older.put("/visit///?legacy=slashes", new Response("stale visit under a slash variant"));
   const preview = await caches.open("br-pages-v5");
   await preview.put("/visit?preview=1", new Response("previous consent form"));
   const previous = await caches.open("br-pages-v6");
-  await previous.put("/gallery", new Response("newer gallery"));
-  const current = await caches.open("br-pages-v7");
+  await previous.put("/visit?from=v6", new Response("older booking form"));
+  const prior = await caches.open("br-pages-v7");
+  await prior.put("/gallery", new Response("newer gallery"));
+  await prior.put("/visit?from=v7", new Response("unsafe pre-JavaScript booking form"));
+  const current = await caches.open("br-pages-v8");
   current.failFor.add(url("/archive"));
   const staticCache = await caches.open("br-static-v4");
   await staticCache.put("/offline", new Response("offline contact and phone"));
@@ -76,7 +80,7 @@ async function run() {
   assert.ok(activation);
   await activation;
   assert.equal(claimed, true);
-  assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5") && !stores.has("br-pages-v6"), "fully migrated caches should be removed");
+  assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5") && !stores.has("br-pages-v6") && !stores.has("br-pages-v7"), "fully migrated caches should be removed");
   assert.ok(stores.has("br-pages-v3") && stores.has("br-static-v3"), "failed migrations must preserve their other saved copies");
   assert.equal(await (await current.match("/menu"))?.text(), "saved menu");
   assert.equal(await current.match("/week"), undefined);
@@ -85,6 +89,9 @@ async function run() {
   assert.equal(await current.match("/visit"), undefined);
   assert.equal(await current.match("/visit?from=home"), undefined);
   assert.equal(await current.match("/visit?preview=1"), undefined);
+  assert.equal(await current.match("/visit///?legacy=slashes"), undefined);
+  assert.equal(await current.match("/visit?from=v6"), undefined);
+  assert.equal(await current.match("/visit?from=v7"), undefined, "old forms with an unsafe native submission are not migrated");
   assert.equal(await (await staticCache.match("/img/room.jpg"))?.text(), "saved image");
 
   async function navigate(path: string, mode = "navigate") {
@@ -104,7 +111,9 @@ async function run() {
   assert.equal(await navigate("/_next/static/old.js", "cors"), "old saved chunk");
   assert.equal(await navigate("/visit"), "offline contact and phone");
   assert.equal(await navigate("/visit?legacy=1"), "offline contact and phone");
+  assert.equal(await navigate("/visit///?legacy=slashes"), "offline contact and phone", "slash variants cannot revive old forms");
   assert.equal(await navigate("/visit?preview=1"), "offline contact and phone");
+  assert.equal(await navigate("/visit?from=v7"), "offline contact and phone", "old unsafe forms are not served after upgrade");
 
   await current.put("/week", new Response("stale current event page"));
   assert.equal(await navigate("/week"), "offline contact and phone", "even a current cached event page is never served offline");

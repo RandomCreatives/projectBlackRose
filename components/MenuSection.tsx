@@ -16,7 +16,9 @@ export default function MenuSection({ menu }: { menu: Menu }) {
         </p>
 
         <div className="rv">
-          <DigitalMenuBook categories={menu.categories} variant="embedded" />
+          {menu.categories.length ? <DigitalMenuBook categories={menu.categories} variant="embedded" /> : (
+            <p role="status">The menu is temporarily unavailable. Please ask our team for the current selection.</p>
+          )}
         </div>
 
         <div className="rv" style={{ marginTop: 28, display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -28,11 +30,8 @@ export default function MenuSection({ menu }: { menu: Menu }) {
           </Link>
         </div>
 
-        {menu.source === "fallback" ? (
-          <p className="note rv">
-            <b>Menu —</b> the full list is temporarily unavailable. The Black Rose is the house cocktail and is
-            always on.
-          </p>
+        {menu.source === "unavailable" ? (
+          <p className="note rv"><b>Menu —</b> the current list is temporarily unavailable.</p>
         ) : (
           <p className="note rv">
             <b>Pricing —</b> all prices are in Ethiopian Birr (ETB) and include 15% VAT &amp; 5% Service Charge.

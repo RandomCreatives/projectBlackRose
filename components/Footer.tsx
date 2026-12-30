@@ -4,14 +4,21 @@ import InstallAppTrigger from "./InstallAppTrigger";
 import { venue, nav } from "@/content/site";
 import { venueStatus } from "@/lib/hours";
 import { getGallery } from "@/lib/gallery";
+import { getSiteUrl } from "@/lib/site-url";
 
 export default async function Footer() {
   const status = venueStatus();
   const { socials } = await getGallery();
-  const socialLinks =
-    socials.length > 0
-      ? socials.map((s) => ({ label: s.label, href: s.url }))
-      : venue.socials;
+  // An empty list can mean staff deliberately hid every social link.
+  const socialLinks = socials.map((s) => ({ label: s.label, href: s.url }));
+  // Describe the same entity as the root JSON-LD without republishing hidden
+  // profiles. Escape '<' so a stored URL cannot terminate the script element.
+  const socialJsonLd = socialLinks.length ? JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "BarOrPub",
+    "@id": `${getSiteUrl()}/#venue`,
+    sameAs: socialLinks.map((s) => s.href),
+  }).replace(/</g, "\\u003c") : null;
 
   return (
     <footer className="site">
@@ -67,6 +74,9 @@ export default async function Footer() {
           {venue.dress.short}
         </div>
       </div>
+      {socialJsonLd ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: socialJsonLd }} />
+      ) : null}
     </footer>
   );
 }
