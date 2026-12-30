@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes } from "node:crypto";
-import { isIP } from "node:net";
 import { rpc, storageMode } from "./supabase";
+import { trustedClientIp } from "./trusted-client-ip";
 
 const WINDOW_MS = 10 * 60_000;
 const LIMIT = 6;
@@ -10,23 +10,6 @@ const localBuckets = new Map<string, { bucket: number; count: number }>();
 
 function limitKey(secret: string | Buffer, scope: "ip" | "phone", value: string): string {
   return createHmac("sha256", secret).update(`reservation:${scope}:${value}`).digest("hex");
-}
-
-function clientIp(request: Request): string | null {
-  // Vercel replaces these headers at its edge. On other hosts, opt in only if
-  // a trusted proxy strips client-supplied forwarding headers before setting them.
-  const onVercel = process.env.VERCEL === "1";
-  if (!onVercel && process.env.RESERVATION_TRUST_PROXY !== "1") return null;
-  const raw = (onVercel ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() : null)
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")?.trim()
-    || "";
-  const kind = isIP(raw);
-  if (kind === 4) return raw;
-  if (kind === 6) {
-    try { return new URL(`http://[${raw}]/`).hostname.slice(1, -1); } catch { return null; }
-  }
-  return null;
 }
 
 function consumeLocal(keys: string[]): boolean {
@@ -51,7 +34,7 @@ function consumeLocal(keys: string[]): boolean {
 /** Shared in Supabase; local development uses an in-process fallback only. */
 export async function consumeReservationQuota(request: Request, phone: string): Promise<boolean> {
   if (storageMode === "none") throw new Error("Reservation backend unavailable");
-  const ip = clientIp(request);
+  const ip = trustedClientIp(request, process.env.RESERVATION_TRUST_PROXY === "1");
   if (storageMode === "local") {
     const keys = [limitKey(localSecret, "phone", phone)];
     if (ip) keys.push(limitKey(localSecret, "ip", ip));

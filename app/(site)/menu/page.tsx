@@ -33,13 +33,18 @@ export default async function DigitalMenuPage() {
             </span>
           </div>
 
-          <DigitalMenuBook categories={menu.categories} variant="standalone" />
-
-          <p className="note" style={{ marginTop: 22 }}>
-            <b>Pricing —</b> all prices are in Ethiopian Birr (ETB) and include 15% VAT &amp; 5% Service Charge.
-            Two-column chapters list Shot &amp; Bottle prices (or Full &amp; Half portions); ochre lines mark Every
-            Friday Happy Hour (5:00 pm – 7:30 pm).
-          </p>
+          {menu.categories.length ? (
+            <>
+              <DigitalMenuBook categories={menu.categories} variant="standalone" />
+              <p className="note" style={{ marginTop: 22 }}>
+                <b>Pricing —</b> all prices are in Ethiopian Birr (ETB) and include 15% VAT &amp; 5% Service Charge.
+                Two-column chapters list Shot &amp; Bottle prices (or Full &amp; Half portions); ochre lines mark Every
+                Friday Happy Hour (5:00 pm – 7:30 pm).
+              </p>
+            </>
+          ) : (
+            <p role="status">The menu is temporarily unavailable. Please ask our team for the current selection.</p>
+          )}
         </div>
       </main>
       <Footer />

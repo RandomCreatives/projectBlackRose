@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { venue, guestOptions, timeOptions } from "@/content/site";
 import { CONTACT_CONSENT_TEXT, CONTACT_CONSENT_VERSION } from "@/lib/reservation-consent";
 import { validateReservation, type ReservationField, type ReservationFieldErrors } from "@/lib/reservation-validation";
@@ -14,9 +14,13 @@ export default function ReserveForm({ minDate }: { minDate: string }) {
   const [fieldErrors, setFieldErrors] = useState<ReservationFieldErrors>({});
   const [reference, setReference] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [ready, setReady] = useState(false);
   const sentRef = useRef<HTMLDivElement>(null);
   const errorsRef = useRef<HTMLDivElement>(null);
   const sendingRef = useRef(false);
+
+  // Do not allow a native form submission before the JavaScript handler exists.
+  useEffect(() => setReady(true), []);
 
   function showErrors(messages: string[], fields: ReservationFieldErrors = {}) {
     setErrors(messages);
@@ -90,7 +94,7 @@ export default function ReserveForm({ minDate }: { minDate: string }) {
   }
 
   return (
-    <form id="form" onSubmit={onSubmit} noValidate onChange={() => {
+    <form id="form" action="/api/reservations" method="post" onSubmit={onSubmit} noValidate onChange={() => {
       if (state === "sent") setState("idle");
     }}>
       {errors.length > 0 && (
@@ -173,8 +177,9 @@ export default function ReserveForm({ minDate }: { minDate: string }) {
         deletion 30 calendar days after your visit; the host runs cleanup. Please call or email us with privacy questions.
       </p>
 
-      <button className="btn solid" type="submit" id="submit" style={{ width: "100%" }} disabled={state === "sending"}>
-        {state === "sending" ? "Sending…" : "Request the table"} <span className="arw">→</span>
+      {!ready ? <p className="reservation-hint">Online requests need JavaScript. Please call us instead.</p> : null}
+      <button className="btn solid" type="submit" id="submit" style={{ width: "100%" }} disabled={!ready || state === "sending"}>
+        {!ready ? "Loading form…" : state === "sending" ? "Sending…" : "Request the table"} <span className="arw">→</span>
       </button>
 
       <div className="fine">

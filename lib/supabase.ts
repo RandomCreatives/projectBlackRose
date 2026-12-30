@@ -1,11 +1,13 @@
 import "server-only";
+import { readLimitedBody } from "./read-limited-body";
 
 /**
  * Server-side Supabase access.
  *
  * The site never talks to Supabase from the browser: every read and write goes through
- * a route handler or a server component using the service-role key. The anon key is not
- * shipped to the client at all, so there is nothing for a visitor to abuse.
+ * a route handler or a server component using the service-role key. Publishable/anon
+ * keys are not secrets: database grants and RLS must protect data independently of
+ * whether such a key is shipped to the browser.
  */
 
 const URL_ = process.env.SUPABASE_URL ?? "";
@@ -40,21 +42,44 @@ function headers(extra: Record<string, string> = {}) {
   };
 }
 
+async function fetchSupabase(url: string, init: RequestInit, storage = false): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    // Upstream errors can contain URLs, headers, or submitted values. Never
+    // propagate them into framework logs or a Server Action response.
+    throw new Error(storage ? "supabase storage request failed" : "supabase request failed");
+  }
+}
+
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`supabase ${res.status}: ${detail.slice(0, 400)}`);
+    // Preserve only the well-known unique-constraint code used by the menu
+    // editor; backend messages/details can contain guest or other private data.
+    let code = "";
+    const body = await readLimitedBody(res, 4096);
+    if (body.ok) {
+      try {
+        const value: unknown = JSON.parse(new TextDecoder().decode(body.bytes));
+        if (value && typeof value === "object" && "code" in value && value.code === "23505") code = " 23505";
+      } catch { /* malformed upstream error; retain only status */ }
+    }
+    throw new Error(`supabase ${res.status}${code}`);
   }
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  try {
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  } catch {
+    throw new Error(`supabase ${res.status}: invalid response`);
+  }
 }
 
 export async function select<T>(
   table: string,
   query: Query = {},
 ): Promise<T[]> {
-  const res = await fetch(endpoint(table, query), {
+  const res = await fetchSupabase(endpoint(table, query), {
     headers: headers(),
     cache: "no-store",
   });
@@ -65,7 +90,7 @@ export async function insert<T>(
   table: string,
   row: Record<string, unknown>,
 ): Promise<T> {
-  const res = await fetch(endpoint(table, { select: "*" }), {
+  const res = await fetchSupabase(endpoint(table, { select: "*" }), {
     method: "POST",
     headers: headers({ Prefer: "return=representation" }),
     body: JSON.stringify(row),
@@ -80,7 +105,7 @@ export async function update<T>(
   match: Query,
   patch: Record<string, unknown>,
 ): Promise<T[]> {
-  const res = await fetch(endpoint(table, { ...match, select: "*" }), {
+  const res = await fetchSupabase(endpoint(table, { ...match, select: "*" }), {
     method: "PATCH",
     headers: headers({ Prefer: "return=representation" }),
     body: JSON.stringify(patch),
@@ -90,7 +115,7 @@ export async function update<T>(
 }
 
 export async function remove(table: string, match: Query): Promise<void> {
-  const res = await fetch(endpoint(table, match), {
+  const res = await fetchSupabase(endpoint(table, match), {
     method: "DELETE",
     headers: headers({ Prefer: "return=minimal" }),
     cache: "no-store",
@@ -100,7 +125,7 @@ export async function remove(table: string, match: Query): Promise<void> {
 
 /** Delete and return the affected rows when the caller needs to report a missing record. */
 export async function removeReturning<T>(table: string, match: Query): Promise<T[]> {
-  const res = await fetch(endpoint(table, { ...match, select: "*" }), {
+  const res = await fetchSupabase(endpoint(table, { ...match, select: "*" }), {
     method: "DELETE",
     headers: headers({ Prefer: "return=representation" }),
     cache: "no-store",
@@ -113,7 +138,7 @@ export async function rpc<T>(
   fn: string,
   args: Record<string, unknown> = {},
 ): Promise<T> {
-  const res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+  const res = await fetchSupabase(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: headers(),
     body: JSON.stringify(args),
@@ -130,7 +155,7 @@ export async function uploadStorageObject(
   contentType: string,
 ): Promise<string> {
   const safePath = objectPath.replace(/^\/+/, "");
-  const res = await fetch(`${URL_}/storage/v1/object/${bucket}/${safePath}`, {
+  const res = await fetchSupabase(`${URL_}/storage/v1/object/${bucket}/${safePath}`, {
     method: "POST",
     headers: {
       apikey: KEY,
@@ -140,10 +165,11 @@ export async function uploadStorageObject(
     },
     body: new Uint8Array(data),
     cache: "no-store",
-  });
+  }, true);
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    throw new Error(`supabase storage ${res.status}: ${detail.slice(0, 300)}`);
+    // No storage error body should be exposed to callers or logs.
+    await res.body?.cancel().catch(() => undefined);
+    throw new Error(`supabase storage ${res.status}`);
   }
   return `${URL_}/storage/v1/object/public/${bucket}/${safePath}`;
 }

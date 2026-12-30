@@ -19,21 +19,22 @@ create table if not exists public.week_events (
 );
 
 -- These are visibility settings for the seven cards that were already on the
--- website; the card text remains in the app. Repeat this seed safely without
--- changing a switch that staff have already turned off.
+-- website; the card text remains in the app. Only verified Friday Happy Hour
+-- starts visible. Staff can review and enable the other cards when appropriate.
+-- Repeating this seed never overwrites a switch that staff have changed.
 create table if not exists public.week_card_settings (
   card_key   text primary key,
-  is_visible boolean not null default true
+  is_visible boolean not null default false
 );
 
 insert into public.week_card_settings (card_key, is_visible) values
-  ('weekly:tue', true),
-  ('weekly:thu', true),
+  ('weekly:tue', false),
+  ('weekly:thu', false),
   ('weekly:fri-hh', true),
-  ('weekly:fri-sat', true),
-  ('special:friday-hh-card', true),
-  ('special:salon-private', true),
-  ('special:guest-sets', true)
+  ('weekly:fri-sat', false),
+  ('special:friday-hh-card', false),
+  ('special:salon-private', false),
+  ('special:guest-sets', false)
 on conflict (card_key) do nothing;
 
 alter table public.week_events enable row level security;

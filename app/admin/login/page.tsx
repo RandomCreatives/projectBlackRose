@@ -1,4 +1,5 @@
 import LoginForm from "./LoginForm";
+import { safeAdminDestination } from "@/lib/admin-path";
 
 export const metadata = { title: "Sign in", robots: { index: false, follow: false } };
 
@@ -16,7 +17,7 @@ export default async function LoginPage({
         <p className="admin-muted">
           For the two people who run the room. Bookings and the menu are behind this door.
         </p>
-        <LoginForm next={next ?? "/admin/bookings"} initialError={e ?? null} />
+        <LoginForm next={safeAdminDestination(next)} initialError={e ?? null} />
       </div>
     </div>
   );

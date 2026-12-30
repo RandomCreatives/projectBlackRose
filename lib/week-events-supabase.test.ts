@@ -56,6 +56,9 @@ async function run() {
     assert.equal(await store.updateWeekEvent(events[0].id, { is_visible: false }), true);
     const filtered = await store.getWeekEvents();
     assert.ok(filtered.available && filtered.events.length === 250);
+    assert.equal(await store.setLegacyCardVisibility("weekly:tue", true), true);
+    const shown = await store.getWeekEvents();
+    assert.ok(shown.available && shown.legacy.find((setting) => setting.card_key === "weekly:tue")?.is_visible === true);
     assert.equal(await store.setLegacyCardVisibility("weekly:tue", false), true);
     const hidden = await store.getWeekEvents();
     assert.ok(hidden.available && hidden.legacy.find((setting) => setting.card_key === "weekly:tue")?.is_visible === false);

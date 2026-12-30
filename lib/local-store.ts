@@ -275,19 +275,25 @@ const byOrderAndName = <T extends { sort_order: number; name: string }>(
   a.sort_order - b.sort_order ||
   a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
+function parseMenuFile(raw: string, strictVisibility = false): MenuFile {
+  const parsed = JSON.parse(raw) as Partial<MenuFile>;
+  if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.items)) throw new Error("Invalid menu file");
+  return {
+    categories: parsed.categories.map((category) => ({
+      ...normalizeCategory(category),
+      ...(strictVisibility ? { is_active: category.is_active === true } : {}),
+    })),
+    items: parsed.items.map((item) => ({
+      ...normalizeItem(item),
+      ...(strictVisibility ? { is_available: item.is_available === true } : {}),
+    })),
+  };
+}
+
 async function readMenuFile(): Promise<MenuFile> {
   const file = menuFilePath();
   try {
-    const raw = await readFile(file, "utf8");
-    const parsed = JSON.parse(raw) as Partial<MenuFile>;
-    return {
-      categories: Array.isArray(parsed.categories)
-        ? parsed.categories.map(normalizeCategory)
-        : [],
-      items: Array.isArray(parsed.items)
-        ? parsed.items.map(normalizeItem)
-        : [],
-    };
+    return parseMenuFile(await readFile(file, "utf8"));
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
       const seed = defaultMenuSeed();
@@ -306,6 +312,33 @@ export async function localReadMenuData(): Promise<MenuFile> {
     categories: [...data.categories].sort(byOrderAndName),
     items: [...data.items].sort(byOrderAndName),
   };
+}
+
+/**
+ * Public local reads must filter before returning data to React. In development,
+ * the RSC debugger can serialize the results of asynchronous readFile calls, so
+ * read this small development-only file synchronously, as for public Week events.
+ */
+export async function localReadPublicMenuData(): Promise<MenuFile> {
+  const file = menuFilePath();
+  return withLock(file, async () => {
+    let data: MenuFile;
+    try {
+      // Missing, null, or malformed visibility flags must not default to public.
+      data = parseMenuFile(readFileSync(file, "utf8"), true);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
+      data = defaultMenuSeed();
+      await atomicWriteJson(file, data);
+    }
+    const categories = data.categories.filter((category) => category.is_active).sort(byOrderAndName);
+    const ids = new Set(categories.map((category) => category.id));
+    return {
+      categories,
+      items: data.items.filter((item) => item.is_available && item.category_id && ids.has(item.category_id))
+        .sort(byOrderAndName),
+    };
+  });
 }
 
 export async function localCreateCategory(
@@ -585,22 +618,18 @@ function defaultGallerySeed(): GalleryFile {
   };
 }
 
+function parseGalleryFile(raw: string): GalleryFile {
+  const parsed = JSON.parse(raw) as Partial<GalleryFile>;
+  if (!Array.isArray(parsed.photos) || !Array.isArray(parsed.socials) || !Array.isArray(parsed.posts)) {
+    throw new Error("Invalid gallery file");
+  }
+  return { photos: parsed.photos, socials: parsed.socials, posts: parsed.posts };
+}
+
 async function readGalleryFile(): Promise<GalleryFile> {
   const file = galleryFilePath();
   try {
-    const raw = await readFile(file, "utf8");
-    const parsed = JSON.parse(raw) as Partial<GalleryFile>;
-    if (
-      Array.isArray(parsed.photos) &&
-      Array.isArray(parsed.socials) &&
-      Array.isArray(parsed.posts)
-    ) {
-      return {
-        photos: parsed.photos,
-        socials: parsed.socials,
-        posts: parsed.posts,
-      };
-    }
+    return parseGalleryFile(await readFile(file, "utf8"));
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
   }
@@ -616,6 +645,26 @@ export async function localReadGallery(): Promise<GalleryFile> {
       photos: [...data.photos].sort((a, b) => a.sort_order - b.sort_order),
       socials: [...data.socials].sort((a, b) => a.sort_order - b.sort_order),
       posts: [...data.posts].sort((a, b) => a.sort_order - b.sort_order),
+    };
+  });
+}
+
+/** Avoid sending hidden local gallery data through development RSC diagnostics. */
+export async function localReadPublicGallery(): Promise<GalleryFile> {
+  const file = galleryFilePath();
+  return withLock(file, async () => {
+    let data: GalleryFile;
+    try {
+      data = parseGalleryFile(readFileSync(file, "utf8"));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") throw err;
+      data = defaultGallerySeed();
+      await atomicWriteJson(file, data);
+    }
+    return {
+      photos: data.photos.filter((photo) => photo.is_visible === true).sort((a, b) => a.sort_order - b.sort_order),
+      socials: data.socials.filter((social) => social.is_visible === true).sort((a, b) => a.sort_order - b.sort_order),
+      posts: data.posts.filter((post) => post.is_visible === true).sort((a, b) => a.sort_order - b.sort_order),
     };
   });
 }

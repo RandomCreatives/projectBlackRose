@@ -97,7 +97,7 @@ const jsonLd = {
   // NOTE: geo coordinates are deliberately omitted — the plus code is public but the
   // lat/lng pair has not been confirmed against the premises. Add once verified.
   openingHoursSpecification: openingHoursSpec,
-  sameAs: venue.socials.map((s) => s.href),
+  // Visible social profiles are added by Footer from the current gallery settings.
   amenityFeature: [
     { "@type": "LocationFeatureSpecification", name: "Second floor, lift access", value: true },
     { "@type": "LocationFeatureSpecification", name: "Reservations", value: true },

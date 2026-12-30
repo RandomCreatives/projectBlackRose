@@ -1,102 +1,85 @@
 import { NextResponse } from "next/server";
-import {
-  checkPassword,
-  issueToken,
-  requestOrigin,
-  SESSION_COOKIE,
-  sessionCookieOptions,
-} from "@/lib/auth";
+import { consumeAdminLoginQuota } from "@/lib/admin-login-throttle";
+import { ADMIN_DEFAULT_DESTINATION, safeAdminDestination } from "@/lib/admin-path";
+import { checkPassword, issueToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth";
+import { readLimitedBody } from "@/lib/read-limited-body";
+import { isSameOriginPost } from "@/lib/same-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_AGE_S = 60 * 60 * 12;
+const MAX_BODY_BYTES = 4096;
 
-/** A blunt speed bump on password guessing: 8 tries per IP per quarter hour. */
-const attempts = new Map<string, number[]>();
-function tooMany(ip: string) {
-  const now = Date.now();
-  const list = (attempts.get(ip) ?? []).filter((t) => now - t < 15 * 60_000);
-  list.push(now);
-  attempts.set(ip, list);
-  if (attempts.size > 2000) attempts.clear();
-  return list.length > 8;
-}
-
-/**
- * Two ways in, so the panel still works if JavaScript does not:
- *  - the form posts url-encoded and we redirect (no-JS / pre-hydration path)
- *  - the enhanced form posts JSON and we answer JSON
- * Either way the password never appears in a URL.
- */
+/** JSON for enhanced sign-in, or a bounded form POST when JavaScript is off. */
 export async function POST(req: Request) {
-  const ct = req.headers.get("content-type") ?? "";
-  const isForm =
-    ct.includes("application/x-www-form-urlencoded") ||
-    ct.includes("multipart/form-data");
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const origin = requestOrigin(req);
+  if (!isSameOriginPost(req)) {
+    return NextResponse.json({ error: "Request origin is not permitted." }, { status: 403 });
+  }
 
-  const fail = (status: number, message: string, next: string) =>
-    isForm
-      ? NextResponse.redirect(
-          new URL(
-            `/admin/login?e=${encodeURIComponent(message)}&next=${encodeURIComponent(next)}`,
-            origin,
-          ),
-          303,
-        )
+  const contentType = req.headers.get("content-type") ?? "";
+  const isForm = /^application\/x-www-form-urlencoded(?:\s*;|$)/i.test(contentType)
+    || /^multipart\/form-data(?:\s*;|$)/i.test(contentType);
+  const isJson = /^application\/json(?:\s*;|$)/i.test(contentType);
+  let next = ADMIN_DEFAULT_DESTINATION;
+
+  const fail = (status: number, message: string) => {
+    const res = isForm
+      ? new NextResponse(null, {
+          status: 303,
+          headers: { Location: `/admin/login?e=${encodeURIComponent(message)}&next=${encodeURIComponent(next)}` },
+        })
       : NextResponse.json({ error: message }, { status });
+    if (status === 429) res.headers.set("Retry-After", "900");
+    return res;
+  };
+
+  if (!isForm && !isJson) return fail(415, "Unsupported request format.");
+  const body = await readLimitedBody(req, MAX_BODY_BYTES);
+  if (!body.ok) return fail(body.status, body.message);
 
   let password = "";
-  let next = "/admin/bookings";
   try {
     if (isForm) {
-      const fd = await req.formData();
-      password = String(fd.get("password") ?? "");
-      const n = String(fd.get("next") ?? "");
-      if (n.startsWith("/admin")) next = n;
+      // Parse only after the entire body has been capped, including multipart.
+      const bounded = new Request("https://admin.invalid/", {
+        method: "POST", headers: { "content-type": contentType }, body: body.bytes,
+      });
+      const form = await bounded.formData();
+      const submitted = form.get("password");
+      password = typeof submitted === "string" ? submitted : "";
+      next = safeAdminDestination(form.get("next"));
     } else {
-      const body = (await req.json()) as { password?: string };
-      password = String(body.password ?? "");
+      const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(body.bytes)) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid body");
+      const submitted = (parsed as Record<string, unknown>).password;
+      password = typeof submitted === "string" ? submitted : "";
     }
   } catch {
-    return fail(400, "Malformed request.", next);
+    return fail(400, "Malformed request.");
   }
 
-  if (tooMany(ip))
-    return fail(429, "Too many attempts. Wait a quarter of an hour.", next);
-
-  let ok = false;
   try {
-    ok = checkPassword(password);
+    if (!(await consumeAdminLoginQuota(req))) {
+      return fail(429, "Too many attempts. Wait a quarter of an hour.");
+    }
   } catch {
-    return fail(
-      500,
-      "ADMIN_PASSWORD is not configured on this deployment.",
-      next,
-    );
+    // Do not permit password checks when the shared production quota is absent.
+    console.error("admin.login_quota_unavailable");
+    return fail(503, "Sign-in is temporarily unavailable. Please try again later.");
   }
-  if (!ok) return fail(401, "That password does not match. Try again.", next);
 
-  let token: string;
   try {
-    token = issueToken();
+    if (!checkPassword(password)) return fail(401, "That password does not match. Try again.");
+    const token = issueToken();
+    // Relative redirects preserve the browser's real host without trusting forwarded headers.
+    const res = isForm
+      ? new NextResponse(null, { status: 303, headers: { Location: next } })
+      : NextResponse.json({ ok: true });
+    res.cookies.set(SESSION_COOKIE, token, { ...sessionCookieOptions(req), maxAge: MAX_AGE_S });
+    return res;
   } catch {
-    return fail(
-      500,
-      "ADMIN_SESSION_SECRET is missing or too short (min 16 chars).",
-      next,
-    );
+    console.error("admin.login_configuration_unavailable");
+    return fail(503, "Sign-in is temporarily unavailable. Please try again later.");
   }
-
-  const res = isForm
-    ? NextResponse.redirect(new URL(next, origin), 303)
-    : NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, token, {
-    ...sessionCookieOptions(req),
-    maxAge: MAX_AGE_S,
-  });
-  return res;
 }

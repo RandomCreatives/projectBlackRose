@@ -20,7 +20,11 @@ async function run() {
     assert.ok(seeded.available);
     assert.equal(seeded.events.length, 0);
     assert.equal(seeded.legacy.length, 7);
-    assert.ok(seeded.legacy.every((setting) => setting.is_visible));
+    assert.deepEqual(seeded.legacy.filter((setting) => setting.is_visible).map((setting) => setting.card_key), ["weekly:fri-hh"],
+      "only verified Friday Happy Hour is visible in a fresh local store");
+    assert.equal(await store.setLegacyCardVisibility("weekly:tue", true), true);
+    assert.ok((await store.getWeekEvents(true)).legacy.find((setting) => setting.card_key === "weekly:tue")?.is_visible,
+      "staff can turn an initially hidden card on");
 
     const created = await Promise.all(Array.from({ length: 25 }, (_, i) => local.localCreateWeekEvent({ ...input, title: `Synthetic ${i}` })));
     assert.equal(new Set(created.map((item) => item.id)).size, 25);

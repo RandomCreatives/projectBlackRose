@@ -236,6 +236,7 @@ export default async function AdminGalleryPage({
         <h2>Social Profiles</h2>
         <p className="admin-muted">
           These appear as interactive profile badges on <code>/gallery</code> and in the site footer.
+          Hiding a profile does not hide separate posts that link to it.
         </p>
 
         <form action={addSocialLink} className="admin-add-box">

@@ -40,7 +40,8 @@ export const legacyCards = [
 ];
 
 export function defaultLegacyCardSettings(): LegacyCardSetting[] {
-  return legacyCards.map(({ key }) => ({ card_key: key, is_visible: true }));
+  // Only confirmed information should be published before staff review the old cards.
+  return legacyCards.map(({ key, needsConfirmation }) => ({ card_key: key, is_visible: !needsConfirmation }));
 }
 
 export type EventFormValues = {

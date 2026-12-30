@@ -1,6 +1,6 @@
 /* Black Rose Lounge — Progressive Web App Service Worker */
 const STATIC_CACHE = "br-static-v4";
-const PAGES_CACHE = "br-pages-v7";
+const PAGES_CACHE = "br-pages-v8";
 
 const PRECACHE_URLS = [
   "/offline",
@@ -37,7 +37,7 @@ self.addEventListener("install", (event) => {
 });
 
 function isVisit(url) {
-  return new URL(url).pathname.replace(/\/$/, "") === "/visit";
+  return new URL(url).pathname.replace(/\/+$/, "") === "/visit";
 }
 
 function isWeek(url) {
@@ -50,7 +50,8 @@ function isHome(url) {
 
 function discardOldPage(url) {
   // Earlier /week and homepage copies contained a fixed programme. Old /visit
-  // copies contain outdated forms. Keep other saved pages when upgrading.
+  // copies contain outdated forms, including one with an unsafe no-JS fallback.
+  // Keep other saved pages when upgrading.
   return isVisit(url) || isWeek(url) || isHome(url);
 }
 

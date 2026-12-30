@@ -25,9 +25,14 @@ const event = (patch: Partial<WeekEventInput> = {}): WeekEventInput => ({
 });
 const at = (iso: string) => new Date(iso);
 
-assert.equal(defaultLegacyCardSettings().length, 7);
+const defaultCards = defaultLegacyCardSettings();
+assert.equal(defaultCards.length, 7);
 assert.equal(new Set(legacyCards.map((card) => card.key)).size, 7);
-assert.ok(defaultLegacyCardSettings().every((row) => row.is_visible));
+assert.deepEqual(defaultCards.filter((row) => row.is_visible).map((row) => row.card_key), ["weekly:fri-hh"],
+  "only the verified Friday Happy Hour card starts visible");
+assert.ok(legacyCards.filter((card) => card.needsConfirmation)
+  .every((card) => defaultCards.find((row) => row.card_key === card.key)?.is_visible === false),
+  "every unverified existing card starts hidden");
 
 // A one-time event stays on its date, then disappears at midnight in Addis,
 // not midnight on the device or in UTC.
