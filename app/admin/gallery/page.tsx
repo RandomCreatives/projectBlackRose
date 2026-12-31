@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 const GALLERY_PRESETS = [
   { label: "The room, after dark", path: "/img/room.jpg" },
-  { label: "Corner banquette", path: "/img/gallery/banquette-corner.jpg" },
+  { label: "VIP", path: "/img/gallery/banquette-corner.jpg" },
   { label: "Velvet & terracotta", path: "/img/gallery/velvet-tables.jpg" },
   { label: "Table for two", path: "/img/gallery/table-for-two.jpg" },
   { label: "Mosaic & Ge'ez", path: "/img/gallery/mosaic-geez.jpg" },
@@ -100,7 +100,7 @@ export default async function AdminGalleryPage({
           <div className="admin-grid">
             <label className="admin-field">
               <span>Caption / title *</span>
-              <input name="title" required maxLength={120} placeholder="e.g. The corner banquette" />
+              <input name="title" required maxLength={120} placeholder="e.g. VIP" />
             </label>
             <label className="admin-field">
               <span>Tag</span>

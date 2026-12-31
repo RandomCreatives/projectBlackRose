@@ -7,7 +7,7 @@ export default function NotFound() {
       <h2>
         That door does not <em>open</em>.
       </h2>
-      <p>The room is still two floors above Djibouti Street.</p>
+      <p>The room is still in Suite 201, near Saro Maria Hotel.</p>
       <div style={{ marginTop: 18 }}>
         <Link className="btn solid" href="/">
           Back to the lounge

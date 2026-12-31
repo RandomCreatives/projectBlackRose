@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Find Us & Reserve",
-  description:
-    "Reserve a table at Black Rose Lounge — Yegemiya Plaza, 2nd floor, Suite 201, Djibouti Street, Addis Ababa. Open every evening from 5:00 pm.",
+  description: `Reserve a table at Black Rose Lounge — ${venue.address.full}. Open every evening from 5:00 pm.`,
   alternates: { canonical: "/visit" },
 };
 
@@ -59,7 +58,7 @@ export default function VisitPage() {
                     </span>
                     <br />
                     <span style={{ color: "var(--mute)", fontSize: 12.5 }}>
-                      {venue.address.landmark} · parking in the plaza
+                      Parking in the plaza
                     </span>
                     <br />
                     <a href={venue.directionsUrl} target="_blank" rel="noopener noreferrer">

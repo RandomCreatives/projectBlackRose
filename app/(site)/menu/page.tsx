@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Menu",
   description:
-    "Browse the Black Rose Lounge interactive flipbook menu — cocktails, Ethiopian wines & champagne, spirits, whisky & cognac, kitchen plates, beers, and Friday Happy Hour.",
+    "Browse the Black Rose Lounge interactive flipbook menu — cocktails, Ethiopian and imported wines, champagne, spirits, whisky & cognac, snacks, beers, and Friday Happy Hour.",
   alternates: { canonical: "/menu" },
 };
 

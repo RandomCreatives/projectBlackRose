@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: venue.name,
     short_name: "Black Rose",
     description:
-      "An after-dark cocktail salon in Suite 201 on Djibouti Street, Addis Ababa. Browse our interactive flipbook menu, weekly nights, gallery, and reserve a table.",
+      "An after-dark cocktail salon in Suite 201 near Saro Maria Hotel, Addis Ababa. Browse our interactive flipbook menu, weekly nights, gallery, and reserve a table.",
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",

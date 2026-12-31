@@ -11,8 +11,8 @@ export default function MenuSection({ menu }: { menu: Menu }) {
           One house cocktail, and a cellar book done <em>properly</em>.
         </h2>
         <p className="lede rv" style={{ marginBottom: 28 }}>
-          Open the flipbook to browse cocktails, Ethiopian &amp; sparkling wines, spirits, single malts, kitchen
-          plates, cold beers, and Friday Happy Hour.
+          Open the flipbook to browse cocktails, Ethiopian and imported wines, sparkling selections, spirits, single
+          malts, snacks, cold beers, and Friday Happy Hour.
         </p>
 
         <div className="rv">

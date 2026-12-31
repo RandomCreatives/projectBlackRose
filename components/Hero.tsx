@@ -24,16 +24,10 @@ export default function Hero({
       {christmas ? <ChristmasOrnaments /> : null}
 
       <div className="wrap">
-        <p className="kicker rv">Djibouti Street · Addis Ababa · Open daily</p>
+        <p className="kicker rv">{venue.address.line2} · {venue.address.city} · Open daily</p>
         <h1>
-          <span className="line">
-            <span>Old connections.</span>
-          </span>{" "}
-          <span className="line">
-            <span>New <em>memories.</em></span>
-          </span>
+          {homeStory.welcomeLead} <em>{homeStory.welcomeHighlight}</em>
         </h1>
-        <p className="hero-intro">{homeStory.welcome}</p>
 
         <div className="cta rv" style={{ transitionDelay: ".5s" }}>
           <Link className="btn solid" href="/visit">

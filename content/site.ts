@@ -6,24 +6,26 @@
  * UNVERIFIED = illustrative placement copy. Must be replaced or confirmed before go-live.
  */
 
+const welcomeLead = "Black Rose is a welcoming space where old connections are rekindled and";
+const welcomeHighlight = "new memories made.";
+
 export const venue = {
   name: "Black Rose Lounge",
-  tagline: "Old connections. New memories.",
+  tagline: `${welcomeLead} ${welcomeHighlight}`,
   // The client describes 23 years of history; use an evergreen phrase until the
   // exact founding year is confirmed.
   heritage: "more than two decades",
   heritageStat: "20+",
   positioning:
-    "A welcoming Addis Ababa lounge for good food, crafted cocktails and music from around the world. Open every day on Djibouti Street.",
+    "A welcoming Addis Ababa lounge for good food, crafted cocktails and music from around the world. Open every day near Saro Maria Hotel.",
   address: {
     line1: "Yegemiya Plaza, 2nd floor, Suite 201",
-    line2: "Djibouti Street",
+    line2: "Near Saro Maria Hotel",
     city: "Addis Ababa",
     country: "Ethiopia",
     plusCode: "XQVM+RW7",
-    landmark: "Near Saro Maria Hotel",
     proximity: "Just off Bole Road, about five minutes from Bole International Airport.",
-    full: "Yegemiya Plaza, 2nd floor, Suite 201, Djibouti Street, Addis Ababa, Ethiopia",
+    full: "Yegemiya Plaza, 2nd floor, Suite 201, near Saro Maria Hotel, Addis Ababa, Ethiopia",
   },
   phones: [
     { label: "+251 11 663 9884", tel: "+251116639884", kind: "landline" },
@@ -32,9 +34,9 @@ export const venue = {
   whatsapp: null as string | null, // UNVERIFIED — do not invent a number
   email: "blackrosehiwet@gmail.com",
   mapUrl:
-    "https://www.google.com/maps/search/?api=1&query=Black+Rose+Lounge+Yegemiya+Plaza+Djibouti+Street+Addis+Ababa",
+    "https://www.google.com/maps/search/?api=1&query=Black+Rose+Lounge+Yegemiya+Plaza+Near+Saro+Maria+Hotel+Addis+Ababa",
   directionsUrl:
-    "https://www.google.com/maps/dir/?api=1&destination=Black+Rose+Lounge+Yegemiya+Plaza+Djibouti+Street+Addis+Ababa",
+    "https://www.google.com/maps/dir/?api=1&destination=Black+Rose+Lounge+Yegemiya+Plaza+Near+Saro+Maria+Hotel+Addis+Ababa",
   dress: {
     short: "Smart casual after 9pm",
     long: "No sportswear or training shoes after 9pm. Said here so nobody learns it at the door.",
@@ -44,7 +46,9 @@ export const venue = {
 
 /** Homepage wording supplied by the venue. The Selamita passage is historical. */
 export const homeStory = {
-  welcome: "Black Rose is a welcoming space where old connections are rekindled and new memories made.",
+  welcome: venue.tagline,
+  welcomeLead,
+  welcomeHighlight,
   history: "For over two decades, Black Rose has been a popular feature of Addis Ababa nightlife.",
   archive: {
     opening: "The Black Rose Lounge is one example of Addis' new found",
@@ -201,7 +205,7 @@ export const menu: Pour[] = [
 
 export const gallery = [
   { src: "/img/room.jpg", alt: "A table with a fringed lamp, red rose and velvet chairs at Black Rose Lounge", cap: "The room, after dark", tag: "The room", span: "wide" },
-  { src: "/img/gallery/banquette-corner.jpg", alt: "Terracotta corner banquette with a gilded mirror, mosaic sconces and embroidered cushions", cap: "The corner banquette", tag: "Reserve", span: "wide" },
+  { src: "/img/gallery/banquette-corner.jpg", alt: "Terracotta corner banquette with a gilded mirror, mosaic sconces and embroidered cushions", cap: "VIP", tag: "Reserve", span: "wide" },
   { src: "/img/gallery/velvet-tables.jpg", alt: "Crimson and plum velvet chairs around tiled tables with red roses", cap: "Velvet & terracotta", tag: "Main room", span: "wide" },
   { src: "/img/gallery/table-for-two.jpg", alt: "Table set with a red rose and the printed Black Rose menu", cap: "A table for two", tag: "Velvet seating", span: "tall" },
   { src: "/img/gallery/mosaic-geez.jpg", alt: "Brass Turkish mosaic wall sconce above hand-tiled Ethiopian Ge'ez script cross", cap: "Mosaic & Ge'ez tilework", tag: "The details", span: "tall" },

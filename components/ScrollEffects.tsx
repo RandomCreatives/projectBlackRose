@@ -58,15 +58,6 @@ export default function ScrollEffects() {
       els.forEach((el) => el.classList.add("in"));
     }
 
-    /* hero headline lines */
-    const readyFrame = requestAnimationFrame(() => {
-      document.querySelector(".hero")?.classList.add("ready");
-      document.querySelectorAll<HTMLElement>(".hero .line > span").forEach((l, i) => {
-        l.style.transitionDelay = `${130 + i * 105}ms`;
-      });
-    });
-    cleanups.push(() => cancelAnimationFrame(readyFrame));
-
     if (!reduce) {
       /* pointer light + card spotlight — rAF lerp */
       const glow = document.getElementById("glow");

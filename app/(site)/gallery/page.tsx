@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Gallery & Socials",
   description:
-    "Inside Black Rose Lounge — real photographs of Suite 201 on Djibouti Street alongside our latest socials, dispatches, and reviews.",
+    "Inside Black Rose Lounge — real photographs of Suite 201 near Saro Maria Hotel alongside our latest socials, dispatches, and reviews.",
   alternates: { canonical: "/gallery" },
 };
 

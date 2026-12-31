@@ -150,6 +150,25 @@ previously public Storage URL private or erase cached copies. Social profiles, s
 posts, and offline copies have separate visibility/lifetimes: hiding a profile does not
 hide a post linking to it, and old offline pages may still show prior public content.
 
+## Gallery VIP title rollout
+
+With owner approval to proceed without a confirmed tested backup, the SQL in
+`0012_gallery_vip_title.sql` was applied to Black Rose production as
+`20261231095740_gallery_vip_title`. Its stored SHA-256 is
+`30e882fd00f090b03556f67040c1406c50d4776f048e888db7c7fe1b2072aa77`, matching the local
+file. Before the update, one visible photo at `/img/gallery/banquette-corner.jpg` had the
+original title `The corner banquette`; afterward, that photo read `VIP` in the database,
+the live homepage preview and gallery. Its visibility, tag, span and ordering were
+unchanged. No tested backup is confirmed.
+
+The migration changes only that exact photo/title pair, leaves staff-customized titles
+alone, and aborts the transaction if multiple matching rows are found. Seed changes by
+themselves do not update an existing database or local gallery file. For other environments,
+obtain explicit approval and a tested backup, recheck the matching row and migration history,
+and apply only this migration; `0010` remains a separate, unapproved change. Verify the
+database and homepage/gallery after deploying. Previously saved offline pages can retain
+older captions until they are refreshed online.
+
 ## Week / Events rollout
 
 The revised `0009_week_events.sql` was included in the approved combined production
