@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic"; // the gallery preview can change in adm
 
 const TAGLINE_WORDS = [
   "A welcoming space",
-  "A bohemian spirit",
+  "A bohemian style",
   "Food & crafted cocktails",
   "Music from around the world",
   "Open seven days",
@@ -49,7 +49,7 @@ export default async function Home() {
                 A room for <em>good company</em>.
               </h2>
               <p className="lede">
-                {homeStory.history} Velvet textures, culturally inspired details and a bohemian spirit give the room
+                {homeStory.history} Velvet textures, culturally inspired details and a bohemian style give the room
                 its character.
               </p>
               <p className="rv">
@@ -70,12 +70,18 @@ export default async function Home() {
                 </div>
               </div>
             </div>
-            <figure className="frame tall mural rv" style={{ transitionDelay: ".12s" }}>
+            <figure className="frame room-logo rv" style={{ transitionDelay: ".12s" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/figure.jpg" alt="The painted figure holding a black rose" width={900} height={1679} loading="lazy" />
+              <img
+                src="/img/watermark.jpg"
+                alt="Black Rose logo showing a woman holding a figure with a black rose"
+                width={1600}
+                height={1600}
+                loading="lazy"
+              />
               <figcaption className="cap">
-                <span>The mural</span>
-                <b>Painted for us</b>
+                <span>Black Rose</span>
+                <b>Our artwork</b>
               </figcaption>
             </figure>
           </div>
@@ -143,8 +149,8 @@ export default async function Home() {
                 <div className="k">Interactive flipbook</div>
                 <h3>The Menu</h3>
                 <p>
-                  Explore cocktails, Ethiopian and imported wines, sparkling selections, single malts and snacks,
-                  plus our Friday Happy Hour chapter.
+                  Explore cocktails, Ethiopian and imported wines, single malts and snacks, plus our Friday Happy Hour
+                  chapter.
                 </p>
                 <div className="price">
                   <span>Open flipbook</span>
