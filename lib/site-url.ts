@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = "https://www.blkrose.online";
+const DEFAULT_SITE_URL = "https://blackroselounge.et";
 
 /**
  * Resolve the canonical public origin safely across local dev, Vercel preview,

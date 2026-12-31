@@ -98,10 +98,13 @@ async function run() {
 
     const port = await unusedPort();
     const base = `http://127.0.0.1:${port}`;
+    const preferredSite = "https://blackroselounge.et";
     const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: "development", LOCAL_DATA_DIR: data,
       ADMIN_PASSWORD: "sample-password-only", ADMIN_SESSION_SECRET: "sample-session-secret-only-123456",
-      NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SITE_URL: base };
-    for (const key of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "VERCEL", "ALLOW_FILE_STORE", "ADMIN_TRUST_PROXY"]) delete env[key];
+      NEXT_TELEMETRY_DISABLED: "1" };
+    // The first server tests the actual default, independent of the developer's host environment.
+    for (const key of ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "VERCEL", "ALLOW_FILE_STORE", "ADMIN_TRUST_PROXY",
+      "NEXT_PUBLIC_SITE_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"]) delete env[key];
     child = spawn(process.execPath, [path.join(root, "node_modules/next/dist/bin/next"), "dev", "--hostname", "0.0.0.0", "--port", String(port)], {
       cwd: site, env, stdio: ["ignore", "pipe", "pipe"],
     });
@@ -111,6 +114,14 @@ async function run() {
       const response = await fetch(`${base}${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
+      const canonicalTags = [...html.matchAll(/<link\b(?=[^>]*\brel="canonical")[^>]*>/gi)];
+      assert.equal(canonicalTags.length, 1, `${page} should have exactly one canonical URL`);
+      assert.equal(canonicalTags[0][0].match(/\bhref="([^"]+)"/i)?.[1], page === "/" ? preferredSite : `${preferredSite}${page}`,
+        `${page} should identify its own preferred .et URL`);
+      assert.match(html, /<meta\b(?=[^>]*\bname="robots")(?=[^>]*\bcontent="index,\s*follow")[^>]*>/i,
+        `${page} should allow indexing`);
+      assert.match(html, /<meta\b(?=[^>]*\bproperty="og:image")(?=[^>]*\bcontent="https:\/\/blackroselounge\.et\/img\/og-preview\.jpg")[^>]*>/i,
+        `${page} should use the preferred origin for its share image`);
       assert.doesNotMatch(html, /Djibouti/i, `${page} should use the updated landmark, including in metadata`);
       assert.match(html, /Near Saro Maria Hotel/i, `${page} should include the updated landmark`);
       if (page === "/") {
@@ -138,7 +149,11 @@ async function run() {
         .map((match) => JSON.parse(match[1]));
       const socialNode = structuredData.find((value) => Array.isArray(value.sameAs));
       assert.deepEqual(socialNode?.sameAs, [visibleSocialUrl], "JSON-LD includes only current visible profiles and escapes script delimiters");
-      assert.equal(socialNode?.["@id"], `${base}/#venue`);
+      assert.equal(socialNode?.["@id"], `${preferredSite}/#venue`);
+      const venueNode = structuredData.find((value) => value["@type"] === "BarOrPub" && typeof value.url === "string");
+      assert.equal(venueNode?.url, preferredSite, "venue structured data points to the preferred site");
+      assert.equal(venueNode?.["@id"], `${preferredSite}/#venue`);
+      assert.ok(venueNode?.image.every((url: string) => url.startsWith(`${preferredSite}/`)), "venue images use the preferred site");
       assert.doesNotMatch(html, /<script>synthetic\(\)<\/script>/, "stored URLs must not terminate JSON-LD scripts");
       assert.match(response.headers.get("content-security-policy") ?? "", /object-src 'none'/);
       if (page === "/visit") {
@@ -150,6 +165,20 @@ async function run() {
         assert.match(html, /Online requests need JavaScript/);
       }
     }
+    const robotsResponse = await fetch(`${base}/robots.txt`);
+    assert.equal(robotsResponse.status, 200);
+    const robots = await robotsResponse.text();
+    assert.match(robots, /User-Agent:\s*\*/i);
+    assert.match(robots, /Allow:\s*\//i);
+    assert.match(robots, /Disallow:\s*\/api\//i);
+    assert.match(robots, /Disallow:\s*\/admin(?:\s|\/)/i);
+    assert.ok(robots.includes(`Sitemap: ${preferredSite}/sitemap.xml`));
+    const sitemapResponse = await fetch(`${base}/sitemap.xml`);
+    assert.equal(sitemapResponse.status, 200);
+    const sitemap = await sitemapResponse.text();
+    assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]), [
+      preferredSite, `${preferredSite}/menu`, `${preferredSite}/week`, `${preferredSite}/gallery`, `${preferredSite}/visit`,
+    ], "the sitemap contains only the public .et pages");
     for (const page of ["/offline", "/manifest.webmanifest"]) {
       const response = await fetch(`${base}${page}`);
       assert.equal(response.status, 200, page);
@@ -232,6 +261,9 @@ async function run() {
       const res = await fetch(`${failedBase}${page}`);
       assert.equal(res.status, 200, page);
       const html = await res.text();
+      const canonical = html.match(/<link\b(?=[^>]*\brel="canonical")[^>]*\bhref="([^"]+)"[^>]*>/i)?.[1];
+      assert.equal(canonical, page === "/" ? failedBase : `${failedBase}${page}`,
+        "an explicit build environment origin overrides the default");
       assert.ok(!html.includes(serviceKey) && !html.includes(backendDetail), `${page} leaked synthetic backend data`);
       assert.doesNotMatch(html, /"sameAs"\s*:/, "a failed gallery read must not republish static socials");
     }
