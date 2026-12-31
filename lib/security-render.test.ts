@@ -117,9 +117,15 @@ async function run() {
         const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
           .replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
         assert.equal(heading, "Black Rose is a welcoming space where old connections are rekindled and new memories made.");
-        assert.match(html, /Ethiopian and imported wines/);
-        assert.match(html, /single malts and snacks/);
-        assert.doesNotMatch(html, /kitchen plates/i);
+        const room = html.match(/<section\b[^>]*\bid="room"[^>]*>([\s\S]*?)<\/section>/i)?.[1] ?? "";
+        assert.match(room, /bohemian style/i);
+        assert.doesNotMatch(html, /bohemian spirit/i);
+        assert.match(room, /<figure\b[^>]*class="[^"]*\broom-logo\b[^"]*"[\s\S]*?<img\b[^>]*src="\/img\/watermark\.jpg"/i,
+          "The Room should show the complete logo artwork");
+        const menuCard = html.match(/<a\b(?=[^>]*class="card card-link rv")(?=[^>]*href="\/menu")[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? "";
+        assert.match(menuCard, /Ethiopian and imported wines/);
+        assert.match(menuCard, /single malts and snacks/);
+        assert.doesNotMatch(menuCard, /sparkling|kitchen plates/i);
       }
       if (page === "/gallery") {
         assert.match(html, /aria-label="View photograph: VIP"/);
