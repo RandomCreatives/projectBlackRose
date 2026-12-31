@@ -49,9 +49,12 @@ async function run() {
   await prior.put("/visit?from=v7", new Response("unsafe pre-JavaScript booking form"));
   const current = await caches.open("br-pages-v8");
   current.failFor.add(url("/archive"));
-  const staticCache = await caches.open("br-static-v4");
-  await staticCache.put("/offline", new Response("offline contact and phone"));
-  await staticCache.put("/img/room.jpg", new Response("saved image"));
+  const staticCache = await caches.open("br-static-v5");
+  // Installation refreshes this shell; activation must not overwrite it with v4.
+  await staticCache.put("/offline", new Response("offline contact near Saro Maria Hotel"));
+  const priorStatic = await caches.open("br-static-v4");
+  await priorStatic.put("/offline", new Response("old offline contact"));
+  await priorStatic.put("/img/room.jpg", new Response("saved image"));
   const oldStatic = await caches.open("br-static-v3");
   await oldStatic.put("/_next/static/old.js", new Response("old saved chunk"));
   staticCache.failFor.add(url("/_next/static/old.js"));
@@ -82,6 +85,8 @@ async function run() {
   assert.equal(claimed, true);
   assert.ok(!stores.has("br-pages-v4") && !stores.has("br-pages-v5") && !stores.has("br-pages-v6") && !stores.has("br-pages-v7"), "fully migrated caches should be removed");
   assert.ok(stores.has("br-pages-v3") && stores.has("br-static-v3"), "failed migrations must preserve their other saved copies");
+  assert.ok(!stores.has("br-static-v4"), "the previous static cache is removed after a successful migration");
+  assert.equal(await (await staticCache.match("/offline"))?.text(), "offline contact near Saro Maria Hotel", "the refreshed shell wins over the old copy");
   assert.equal(await (await current.match("/menu"))?.text(), "saved menu");
   assert.equal(await current.match("/week"), undefined);
   assert.equal(await current.match("/"), undefined);
@@ -105,18 +110,18 @@ async function run() {
   }
   assert.equal(await navigate("/menu"), "saved menu");
   assert.equal(await navigate("/archive"), "saved archive", "unrelated saved pages survive a quota failure");
-  assert.equal(await navigate("/week"), "offline contact and phone");
-  assert.equal(await navigate("/week?from=home"), "offline contact and phone");
-  assert.equal(await navigate("/"), "offline contact and phone", "old homepage programme is not served");
+  assert.equal(await navigate("/week"), "offline contact near Saro Maria Hotel");
+  assert.equal(await navigate("/week?from=home"), "offline contact near Saro Maria Hotel");
+  assert.equal(await navigate("/"), "offline contact near Saro Maria Hotel", "old homepage programme is not served");
   assert.equal(await navigate("/_next/static/old.js", "cors"), "old saved chunk");
-  assert.equal(await navigate("/visit"), "offline contact and phone");
-  assert.equal(await navigate("/visit?legacy=1"), "offline contact and phone");
-  assert.equal(await navigate("/visit///?legacy=slashes"), "offline contact and phone", "slash variants cannot revive old forms");
-  assert.equal(await navigate("/visit?preview=1"), "offline contact and phone");
-  assert.equal(await navigate("/visit?from=v7"), "offline contact and phone", "old unsafe forms are not served after upgrade");
+  assert.equal(await navigate("/visit"), "offline contact near Saro Maria Hotel");
+  assert.equal(await navigate("/visit?legacy=1"), "offline contact near Saro Maria Hotel");
+  assert.equal(await navigate("/visit///?legacy=slashes"), "offline contact near Saro Maria Hotel", "slash variants cannot revive old forms");
+  assert.equal(await navigate("/visit?preview=1"), "offline contact near Saro Maria Hotel");
+  assert.equal(await navigate("/visit?from=v7"), "offline contact near Saro Maria Hotel", "old unsafe forms are not served after upgrade");
 
   await current.put("/week", new Response("stale current event page"));
-  assert.equal(await navigate("/week"), "offline contact and phone", "even a current cached event page is never served offline");
+  assert.equal(await navigate("/week"), "offline contact near Saro Maria Hotel", "even a current cached event page is never served offline");
   await current.delete("/week");
   online = true;
   assert.equal(await navigate("/week"), "fresh network page");
@@ -126,7 +131,7 @@ async function run() {
   await new Promise((resolve) => setImmediate(resolve));
   online = false;
   assert.equal(await navigate("/"), "fresh network page", "the new neutral homepage can be saved");
-  console.log("service-worker upgrade preserves other pages but never serves stale event pages or old booking forms: OK");
+  console.log("service-worker upgrade refreshes the offline contact, preserves other pages and never serves stale events or old booking forms: OK");
 }
 
 run().catch((error) => { console.error(error); process.exit(1); });

@@ -548,7 +548,7 @@ function buildBook(categories: MenuCategoryWithItems[]) {
     const roomPhotoIdx = registerPhoto(
       "/img/room.jpg",
       "The Room, After Dark",
-      "Suite 201 · Djibouti Street · Addis Ababa",
+      `Suite 201 · ${venue.address.line2} · ${venue.address.city}`,
     );
     pages.push({
       kind: "after-dark",
@@ -689,7 +689,7 @@ function renderBookPage(
           </button>
 
           <div className="bmk-cover-loc">
-            <span>Suite 201 · Djibouti Street</span>
+            <span>Suite 201 · {venue.address.line2}</span>
             <i aria-hidden="true" />
             <span>Every day from 5pm</span>
           </div>

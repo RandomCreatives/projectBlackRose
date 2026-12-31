@@ -10,7 +10,7 @@ const SITE_URL = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Black Rose Lounge — an after-dark salon on Djibouti Street",
+    default: "Black Rose Lounge — an after-dark salon near Saro Maria Hotel",
     template: "%s · Black Rose Lounge",
   },
   description: venue.positioning,
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   keywords: [
     "Black Rose Lounge",
     "cocktail bar Addis Ababa",
-    "Djibouti Street bar",
+    "Saro Maria Hotel lounge",
     "Yegemiya Plaza",
     "lounge Addis Ababa",
     "nightlife Addis Ababa",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
         url: "/img/og-preview.jpg",
         width: 1200,
         height: 630,
-        alt: "Black Rose Lounge — Djibouti Street, Addis Ababa",
+        alt: "Black Rose Lounge — near Saro Maria Hotel, Addis Ababa",
       },
     ],
   },

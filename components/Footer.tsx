@@ -30,7 +30,7 @@ export default async function Footer() {
               <span>Black&nbsp;Rose</span>
             </Link>
             <p style={{ fontSize: 13, color: "#97897A", marginTop: 14, maxWidth: "28ch" }}>
-              A welcoming place for good food, crafted cocktails and music in Suite 201 on Djibouti Street.
+              A welcoming place for good food, crafted cocktails and music in Suite 201. {venue.address.line2}.
             </p>
             <p style={{ fontSize: 11.5, color: "#A2937F", marginTop: 6 }}>
               <span className="dot" aria-hidden="true" style={{ verticalAlign: 0 }} />

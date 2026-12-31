@@ -12,7 +12,7 @@ import { isChristmasSeason } from "@/lib/seasonal";
 export const dynamic = "force-dynamic"; // the gallery preview can change in admin
 
 const TAGLINE_WORDS = [
-  "Old connections & new memories",
+  "A welcoming space",
   "A bohemian spirit",
   "Food & crafted cocktails",
   "Music from around the world",
@@ -53,7 +53,7 @@ export default async function Home() {
                 its character.
               </p>
               <p className="rv">
-                Find us in Suite 201 on Djibouti Street. {venue.address.proximity}
+                Find us in Suite 201. {venue.address.line2}. {venue.address.proximity}
               </p>
               <div className="mini rv">
                 <div>
@@ -143,8 +143,8 @@ export default async function Home() {
                 <div className="k">Interactive flipbook</div>
                 <h3>The Menu</h3>
                 <p>
-                  Explore cocktails, Ethiopian &amp; sparkling wines, single malts and kitchen plates, plus our Friday
-                  Happy Hour chapter.
+                  Explore cocktails, Ethiopian and imported wines, sparkling selections, single malts and snacks,
+                  plus our Friday Happy Hour chapter.
                 </p>
                 <div className="price">
                   <span>Open flipbook</span>
@@ -165,7 +165,7 @@ export default async function Home() {
               </Link>
 
               <Link className="card card-link rv" href="/visit" style={{ transitionDelay: ".18s" }}>
-                <div className="k">Suite 201 · Djibouti Street</div>
+                <div className="k">Suite 201 · {venue.address.line2}</div>
                 <h3>Find Us &amp; Reserve</h3>
                 <p>
                   Hold a table for the evening, check tonight&apos;s hours, or reserve the terracotta corner banquette for

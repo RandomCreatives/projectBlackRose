@@ -111,6 +111,20 @@ async function run() {
       const response = await fetch(`${base}${page}`);
       assert.equal(response.status, 200, page);
       const html = await response.text();
+      assert.doesNotMatch(html, /Djibouti/i, `${page} should use the updated landmark, including in metadata`);
+      assert.match(html, /Near Saro Maria Hotel/i, `${page} should include the updated landmark`);
+      if (page === "/") {
+        const heading = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+          .replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+        assert.equal(heading, "Black Rose is a welcoming space where old connections are rekindled and new memories made.");
+        assert.match(html, /Ethiopian and imported wines/);
+        assert.match(html, /single malts and snacks/);
+        assert.doesNotMatch(html, /kitchen plates/i);
+      }
+      if (page === "/gallery") {
+        assert.match(html, /aria-label="View photograph: VIP"/);
+        assert.doesNotMatch(html, /aria-label="View photograph: The corner banquette"/);
+      }
       assert.doesNotMatch(html, /TEST-HIDDEN-(MENU-ITEM|MENU-CHAPTER|CHAPTER-ITEM|GALLERY-PHOTO|SOCIAL-LINK|SOCIAL-POST|WEEK-EVENT)/,
         `${page} must not include hidden sample data, even in development RSC diagnostics`);
       assert.ok(!html.includes(hiddenSocialUrl), `${page} must not republish a hidden profile in JSON-LD or elsewhere`);
@@ -129,6 +143,13 @@ async function run() {
         assert.match(button, /\bdisabled(?:=|\s|>)/i, "submission stays disabled until the JS handler is ready");
         assert.match(html, /Online requests need JavaScript/);
       }
+    }
+    for (const page of ["/offline", "/manifest.webmanifest"]) {
+      const response = await fetch(`${base}${page}`);
+      assert.equal(response.status, 200, page);
+      const body = await response.text();
+      assert.match(body, /Near Saro Maria Hotel/i);
+      assert.doesNotMatch(body, /Djibouti/i);
     }
     await local.localUpdateSocialLink(gallery.socials[1].id, { is_visible: false });
     const allHiddenHtml = await (await fetch(`${base}/`)).text();

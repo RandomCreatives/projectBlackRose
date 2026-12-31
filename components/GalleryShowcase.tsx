@@ -102,7 +102,7 @@ export default function GalleryShowcase({
             Inside <em>Suite 201</em>.
           </h1>
           <p className="lede rv" style={{ marginBottom: 34 }}>
-            Velvet, colour and culturally inspired details — step inside Black Rose Lounge on Djibouti Street.
+            Velvet, colour and culturally inspired details — step inside Black Rose Lounge near Saro Maria Hotel.
             Tap any frame to view it full screen.
           </p>
 

@@ -31,7 +31,7 @@ export default function OfflinePage() {
               <div className="k">Find &amp; call Black Rose</div>
               <h2 style={{ fontSize: 24, marginBottom: 14 }}>{venue.address.line1}</h2>
               <p style={{ marginBottom: 10 }}>
-                {venue.address.line2}, {venue.address.city} · {venue.address.landmark}
+                {venue.address.line2}, {venue.address.city}
               </p>
               <p style={{ marginBottom: 14 }}>
                 <strong style={{ color: "var(--cream)", fontWeight: 500 }}>Open every day from 5:00 pm</strong>

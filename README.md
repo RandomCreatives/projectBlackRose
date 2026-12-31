@@ -244,6 +244,9 @@ pages can still show previously published content until their caches are replace
 
 In local development without Supabase credentials, the menu, bookings, gallery and events
 use atomic JSON files in `.data/`; initially only the verified Friday Happy Hour card is on.
+New local galleries seed the corner photo with the title `VIP`. An existing gallery is not
+reseeded: change that photo's title in the gallery editor if needed, preserving staff edits.
+Do not delete or reset the data directory to refresh one photo; it can also contain bookings.
 Do not use production guest data in a development server. `.env*` files are Git-ignored
 except the example; keep any custom local-data directory outside the repository. In
 production, missing or unavailable storage makes the menu/gallery/events unavailable,

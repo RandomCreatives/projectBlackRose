@@ -1,5 +1,6 @@
 /* Black Rose Lounge — Progressive Web App Service Worker */
-const STATIC_CACHE = "br-static-v4";
+// Refresh the offline contact shell when its landmark wording changes.
+const STATIC_CACHE = "br-static-v5";
 const PAGES_CACHE = "br-pages-v8";
 
 const PRECACHE_URLS = [
