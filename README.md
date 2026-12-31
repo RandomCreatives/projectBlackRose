@@ -234,7 +234,7 @@ pages can still show previously published content until their caches are replace
 
 | Key | Where | Notes |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Build environment | canonical URL, OG, JSON-LD, sitemap; rebuild after changing it |
+| `NEXT_PUBLIC_SITE_URL` | Build environment | set production to `https://blackroselounge.et`; controls canonical URLs, Open Graph, JSON-LD, robots and sitemap; rebuild after changing it |
 | `SUPABASE_URL` | Server environment | **server only** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server environment | **server only**, never `NEXT_PUBLIC_` |
 | `ADMIN_PASSWORD` | Server environment | shared password — replace the approved temporary password before accepting real guest data |
@@ -254,6 +254,28 @@ production, missing or unavailable storage makes the menu/gallery/events unavail
 content or silently losing changes.
 
 ## Accessibility & SEO
+
+### Search and production URL
+
+The preferred public origin is `https://blackroselounge.et`. Set
+`NEXT_PUBLIC_SITE_URL=https://blackroselounge.et` in the **build environment** on the
+production host and rebuild/redeploy after changing it. This explicit setting takes
+precedence over Vercel-provided URLs and the code's default; a stale value such as the old
+site's URL will continue to produce incorrect search metadata even after a code update.
+The localhost setting in `.env.example` is for development only.
+
+After deployment, check that `/robots.txt` points to
+`https://blackroselounge.et/sitemap.xml`, the sitemap lists the `.et` public pages, and the
+HTML canonical, Open Graph image and `BarOrPub` structured-data URLs use the `.et` origin.
+The public pages should be indexable; `/admin` and `/api/` remain disallowed. Do not change
+or redirect the separate old site without its owner's approval.
+
+Add the `.et` URL to the Google Business Profile, then verify the site in Google Search
+Console. Submit `https://blackroselounge.et/sitemap.xml` and use URL Inspection to request
+indexing for the homepage after the corrected deployment. Search Console shows status;
+submission and correct metadata do not guarantee indexing, ranking, or an immediate result.
+
+### Accessibility and venue information
 
 Skip link, visible focus rings, `aria-live` on the reservation result, real `<figure>` captions,
 `prefers-reduced-motion` honoured in CSS *and* JS, a print stylesheet, and contrast on ink
